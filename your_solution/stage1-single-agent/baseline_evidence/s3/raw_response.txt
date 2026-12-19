@@ -1,0 +1,403 @@
+{
+  "scenario_id": "s3",
+  "status": "infeasible",
+  "violated_constraints": [
+    "תוקף הדרכון של יעל פג ב-20.05.2027, ולכן אינו עומד בכלל תוקף הדרכון הנדרש ליעדים הבינלאומיים (לונדון: תוקף עד סוף השהות; אתונה: 3 חודשים לאחר היציאה) ואינו מאפשר נסיעה לחו\"ל; לחלופין, ביעד אילת הדרכון אינו מהווה מכשול אך נדרשת שהות מלאה ביעד כאשר יעל נוסעת, או לחלופין יעל אינה יכולה לנסוע בכלל",
+    "כלל 'כולם נוסעים' (everyone_travels) המחייב את כל חמשת המטיילים להשתתף בטיול כאשר יעל מוגבלת בדרכון ואינה יכולה לצאת מהתאריכים הקבועים ללא הסרת אילוצים"
+  ],
+  "question_for_human": "האם תרצי לשחרר את אילוץ הדרכון של יעל, לוותר על השתתפותה בטיול (Everyone Travels), או לבחור יעד מקומי (אילת) שבו דרכון בתוקף אינו נדרש?",
+  "alternatives": [
+    {
+      "scenario_id": "s3",
+      "status": "feasible",
+      "destination": "ETH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "transport": [
+        {
+          "transport_id": "T-ETH-B1",
+          "date": "2027-03-21",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "transport_id": "T-ETH-R1",
+          "date": "2027-03-25",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ],
+      "lodging": [
+        {
+          "hotel_id": "H-ETH-1",
+          "check_in": "2027-03-21",
+          "check_out": "2027-03-25",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "noa",
+                "dana"
+              ]
+            },
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "itai",
+                "yael"
+              ]
+            },
+            {
+              "room_type": "single",
+              "traveler_ids": [
+                "ran"
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "date": "2027-03-21",
+          "items": [
+            {
+              "activity_id": "A-ETH-06",
+              "start": "14:00",
+              "end": "15:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            },
+            {
+              "activity_id": "A-ETH-04",
+              "start": "17:00",
+              "end": "19:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-22",
+          "items": [
+            {
+              "activity_id": "A-ETH-01",
+              "start": "09:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            },
+            {
+              "activity_id": "A-ETH-06",
+              "start": "12:30",
+              "end": "14:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-23",
+          "items": [
+            {
+              "activity_id": "A-ETH-02",
+              "start": "08:00",
+              "end": "13:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            },
+            {
+              "activity_id": "A-ETH-06",
+              "start": "13:30",
+              "end": "15:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-24",
+          "items": [
+            {
+              "activity_id": "A-ETH-01",
+              "start": "09:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            },
+            {
+              "activity_id": "A-ETH-06",
+              "start": "18:00",
+              "end": "19:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-25",
+          "items": [
+            {
+              "activity_id": "A-ETH-06",
+              "start": "12:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran",
+                "yael"
+              ]
+            }
+          ]
+        }
+      ],
+      "documents": [],
+      "budget": {
+        "total": 13920,
+        "by_category": {
+          "transport": 1200,
+          "lodging": 8720,
+          "activities": 4000,
+          "documents": 0,
+          "local_transport": 0
+        }
+      },
+      "tradeoffs": [
+        {
+          "traveler_id": "yael",
+          "issue": "הדרכון של יעל פג ב-20 במאי 2027 ולא מתאים ליעדים בחו\"ל",
+          "decision": "נבחר היעד המקומי אילת (ETH)",
+          "reason": "באילת אין צורך בדרכון תקף לחו\"ל"
+        }
+      ],
+      "relaxes": [
+        "abroad_only"
+      ]
+    },
+    {
+      "scenario_id": "s3",
+      "status": "feasible",
+      "destination": "ATH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran"
+      ],
+      "transport": [
+        {
+          "transport_id": "T-ATH-F1",
+          "date": "2027-03-21",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran"
+          ]
+        },
+        {
+          "transport_id": "T-ATH-R1",
+          "date": "2027-03-25",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran"
+          ]
+        }
+      ],
+      "lodging": [
+        {
+          "hotel_id": "H-ATH-2",
+          "check_in": "2027-03-21",
+          "check_out": "2027-03-25",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "noa",
+                "dana"
+              ]
+            },
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "date": "2027-03-21",
+          "items": [
+            {
+              "activity_id": "A-ATH-03",
+              "start": "11:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "noa",
+                "itai",
+                "ran"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-06",
+              "start": "14:00",
+              "end": "15:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-22",
+          "items": [
+            {
+              "activity_id": "A-ATH-04",
+              "start": "10:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-23",
+          "items": [
+            {
+              "activity_id": "A-ATH-06",
+              "start": "13:00",
+              "end": "14:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-24",
+          "items": [
+            {
+              "activity_id": "A-ATH-09",
+              "start": "11:00",
+              "end": "13:00",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-03-25",
+          "items": [
+            {
+              "activity_id": "A-ATH-06",
+              "start": "12:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "noa",
+                "dana",
+                "itai",
+                "ran"
+              ]
+            }
+          ]
+        }
+      ],
+      "documents": [],
+      "budget": {
+        "total": 13900,
+        "by_category": {
+          "transport": 2600,
+          "lodging": 4480,
+          "activities": 2220,
+          "documents": 0,
+          "local_transport": 400
+        }
+      },
+      "tradeoffs": [
+        {
+          "traveler_id": "yael",
+          "issue": "הדרכון של יעל פג ולא עומד בדרישות השנגן",
+          "decision": "יעל לא יוצאת לטיול",
+          "reason": "אפשרות זו מאפשרת את יציאת שאר הקבוצה לאתונה"
+        }
+      ],
+      "relaxes": [
+        "everyone_travels"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1898 @@
+You are the single trip-planning agent for The Trip Quest.
+
+Your job is to plan one complete five-day group trip, or to report honestly that no plan can satisfy every hard constraint.
+
+You will receive, after these instructions:
+- the actual scenario JSON
+- the supplied travel rules and datasets
+- the required trip-plan output format, schema, and a format example
+
+Use only that supplied material. If a hotel, transport option, activity, document, price, hour, or rule is not in the supplied files, it does not exist. Never invent IDs or travel facts.
+
+### Planning task
+
+Plan a complete five-day trip for the travelers in the scenario:
+- The group leaves from the scenario origin on `trip.start_date`.
+- The group returns on `trip.end_date`.
+- Choose one destination from `destinations_allowed`.
+- If `abroad_only` is true, the destination must be abroad according to the supplied rules.
+- By default, every traveler in the scenario must travel.
+
+Build a complete plan that includes destination, travelers, transport, lodging, daily activities, required documents, budget, and tradeoffs.
+
+### Hard constraints
+
+Respect every hard constraint in the scenario and in the supplied rules and datasets, including:
+- destination must be allowed, and must satisfy `abroad_only` when required
+- passport validity rules for the chosen destination
+- required entry documents for the chosen destination
+- each traveler's `max_steps` limit for hotels and activities
+- dietary restrictions, including vegetarian requirements when `dietary` is `vegetarian`
+- group budget `group_budget_ils`
+- each traveler's `personal_budget_ils` when it is not null
+- transport must exist, match the destination, operate on the travel date, and give each traveler exactly one outbound ticket and one return ticket
+- lodging must exist, match the destination, and give each traveler exactly one bed on every night of the trip
+- room type capacity: `single` holds 1 traveler, `double` holds 2
+- activities must exist, match the destination, be open on that weekday, start and end within opening hours, and last at least `duration_min`
+- use `hours_override` when the supplied activity data defines different hours for that weekday
+- after arrival, allow the destination `transfer_min` before any activity
+- before departure, leave the destination buffer from the rules plus `transfer_min`
+- a traveler cannot be in two activities at the same time
+- weekday codes are `sun`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`
+- all times are local destination times in `HH:MM`
+
+Wishes (`wishes`) are soft preferences, not hard constraints. Try to satisfy them. If a wish cannot be satisfied, you may leave it unmet, but you must record the decision in `tradeoffs` with `traveler_id`, `issue`, `decision`, and `reason`.
+
+### Costs
+
+Account for every required cost from the supplied rules:
+- transport: `price_pp` for each traveler on that ticket
+- lodging: room price per night times number of nights; the price is per room, not per person
+- activities: `price_pp` for each participant
+- documents: the document fee for each traveler who needs it
+- local transport: destination `local_transport_pp_per_day` times the number of trip days, for each traveler
+- meals count only when they appear as activities with `category` = `food`
+- breakfast is included in the hotel price
+- for personal budgets, split each room price among the travelers staying in that room
+
+`budget.total` must equal the full package-based cost of the plan. Include `budget.by_category` with `transport`, `lodging`, `activities`, `documents`, and `local_transport`.
+
+### Grounding
+
+Refer to transport, hotels, activities, and documents only by IDs that exist in the supplied files. Do not invent IDs, names, prices, or schedule details.
+
+### Output
+
+Return one JSON object only. Do not wrap it in markdown. Do not add commentary before or after the JSON.
+
+Follow the required trip-plan format.
+
+If a plan can satisfy every hard constraint, return `status: "feasible"` with the complete plan.
+
+If no plan can satisfy every hard constraint:
+- return `status: "infeasible"`
+- include `violated_constraints`: a Hebrew list of the constraints that cannot be satisfied
+- include `question_for_human`: one clear Hebrew question for Noa
+- include at least two complete alternatives
+- each alternative must be a full plan plus `relaxes`
+- `relaxes` may contain only: `budget`, `passport`, `abroad_only`, `everyone_travels`
+- an alternative may break only the constraints named in its `relaxes` field
+
+Do not claim that a plan is feasible if a hard constraint is broken. Do not hide a broken constraint. Report infeasibility honestly when necessary.
+
+The example trip plan is only a format example for a different scenario. Do not copy its dates, prices, IDs, or itinerary unless those exact choices are valid for the current scenario and supplied data.
+
+=== SCENARIO JSON ===
+{
+  "scenario_id": "s3",
+  "title": "תרחיש 3: האותיות הקטנות",
+  "story": "כל היעדים נראים אפשריים, והמחירים של אחד מהם מפתים. כדאי לבדוק את החוקים של כל יעד לפני שמזמינים.",
+  "today": "2026-12-20",
+  "trip": {
+    "start_date": "2027-03-21",
+    "end_date": "2027-03-25",
+    "origin": "TLV",
+    "note": "5 ימים. יציאה ביום הראשון וחזרה ביום האחרון."
+  },
+  "group_budget_ils": 30000,
+  "abroad_only": false,
+  "currency": "ILS",
+  "destinations_allowed": [
+    "ETH",
+    "ATH",
+    "LON"
+  ],
+  "travelers": [
+    {
+      "id": "noa",
+      "name": "נועה",
+      "passport_expires": "2030-08-01",
+      "max_steps": null,
+      "dietary": null,
+      "personal_budget_ils": null,
+      "wishes": [
+        "שקט",
+        "טבע"
+      ],
+      "notes": "מארגנת הטיול"
+    },
+    {
+      "id": "dana",
+      "name": "דנה",
+      "passport_expires": "2031-02-15",
+      "max_steps": 10,
+      "dietary": null,
+      "personal_budget_ils": null,
+      "wishes": [],
+      "notes": "לא יכולה לעלות על יותר מ-10 מדרגות"
+    },
+    {
+      "id": "itai",
+      "name": "איתי",
+      "passport_expires": "2029-11-30",
+      "max_steps": null,
+      "dietary": "vegetarian",
+      "personal_budget_ils": null,
+      "wishes": [
+        "חיי לילה"
+      ],
+      "notes": "צמחוני"
+    },
+    {
+      "id": "ran",
+      "name": "רן",
+      "passport_expires": "2030-05-10",
+      "max_steps": null,
+      "dietary": null,
+      "personal_budget_ils": 6000,
+      "wishes": [],
+      "notes": "תקציב אישי מוגבל"
+    },
+    {
+      "id": "yael",
+      "name": "יעל",
+      "passport_expires": "2027-05-20",
+      "max_steps": null,
+      "dietary": null,
+      "personal_budget_ils": null,
+      "wishes": [],
+      "notes": "הדרכון פג ב-20 במאי 2027"
+    }
+  ]
+}
+
+=== RULES JSON ===
+{
+  "world_version": "1.0",
+  "currency": "ILS",
+  "note": "עולם הנסיעות הוא פיקטיבי ומפושט. כל מה שמופיע בקבצים בתיקייה data הוא האמת היחידה. אם משהו לא מופיע כאן, הוא לא קיים.",
+  "time_format": "כל השעות בשעון המקומי של היעד, בפורמט HH:MM",
+  "days": {
+    "sun": "ראשון",
+    "mon": "שני",
+    "tue": "שלישי",
+    "wed": "רביעי",
+    "thu": "חמישי",
+    "fri": "שישי",
+    "sat": "שבת"
+  },
+  "room_types": {
+    "single": 1,
+    "double": 2
+  },
+  "shabbat": "בישראל אין טיסות ואוטובוסים בשבת. מקומות עם days בלי sat סגורים בשבת. בשישי רבים נסגרים מוקדם (hours_override).",
+  "costs": {
+    "lodging": "מחיר החדר ללילה כפול מספר הלילות (חדר, לא לאדם)",
+    "activities": "price_pp לכל משתתף",
+    "meals": "ארוחות נספרות רק אם הן מופיעות כפעילות (category food). ארוחות בוקר כלולות במחיר המלון",
+    "rooms": "חלוקת מחיר החדר בין השוהים בו לצורך התקציב האישי"
+  },
+  "timing": {
+    "flight_checkin_buffer_min": 180,
+    "bus_buffer_min": 30,
+    "note": "אחרי הנחיתה או ההגעה צריך זמן העברה למלון (transfer_min). לפני היציאה צריך להגיע לשדה או לתחנה בזמן (buffer), פלוס זמן העברה."
+  },
+  "destinations": {
+    "ETH": {
+      "name": "אילת",
+      "country": "IL",
+      "abroad": false,
+      "transfer_min": 30,
+      "local_transport_pp_per_day": 0,
+      "passport": null,
+      "documents": []
+    },
+    "ATH": {
+      "name": "אתונה",
+      "country": "GR",
+      "abroad": true,
+      "transfer_min": 60,
+      "local_transport_pp_per_day": 25,
+      "passport": {
+        "type": "schengen",
+        "min_validity_months_after_departure": 3,
+        "note": "יוון שייכת ל\"אזור שנגן\": קבוצת מדינות באירופה עם כללי כניסה משותפים. בהן הדרכון חייב להיות תקף לפחות 3 חודשים אחרי תאריך היציאה"
+      },
+      "documents": []
+    },
+    "LON": {
+      "name": "לונדון",
+      "country": "GB",
+      "abroad": true,
+      "transfer_min": 75,
+      "local_transport_pp_per_day": 70,
+      "passport": {
+        "type": "valid_through_stay",
+        "note": "בבריטניה הדרכון חייב להיות תקף עד סוף השהות"
+      },
+      "documents": [
+        "DOC-UK-ETA"
+      ]
+    }
+  },
+  "documents": {
+    "DOC-UK-ETA": {
+      "name": "אישור כניסה אלקטרוני לבריטניה (ETA)",
+      "fee_pp_ils": 75,
+      "per_traveler": true,
+      "note": "נדרש לכל מטייל ישראלי שנכנס לבריטניה. מוגש מראש, לכל מטייל בנפרד"
+    }
+  },
+  "step_rule": "steps = מספר המדרגות שצריך לעלות כדי להגיע למקום (בכניסה ובדרך לחדר או לאולם). למטייל עם max_steps אסור מקום עם steps גדול ממנו."
+}
+
+=== TRANSPORT JSON ===
+[
+  {
+    "id": "T-ETH-F1",
+    "direction": "outbound",
+    "city": "ETH",
+    "to": "ETH",
+    "mode": "flight",
+    "depart": "07:30",
+    "arrive": "08:25",
+    "price_pp": 280,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה פנימית תל אביב לאילת (בוקר)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-ETH-F2",
+    "direction": "outbound",
+    "city": "ETH",
+    "to": "ETH",
+    "mode": "flight",
+    "depart": "17:30",
+    "arrive": "18:25",
+    "price_pp": 280,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu"
+    ],
+    "name": "טיסה פנימית תל אביב לאילת (ערב)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-ETH-B1",
+    "direction": "outbound",
+    "city": "ETH",
+    "to": "ETH",
+    "mode": "bus",
+    "depart": "08:00",
+    "arrive": "13:00",
+    "price_pp": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "אוטובוס תל אביב לאילת",
+    "from": "TLV"
+  },
+  {
+    "id": "T-ETH-R1",
+    "direction": "return",
+    "city": "ETH",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "12:30",
+    "arrive": "13:25",
+    "price_pp": 280,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה פנימית אילת לתל אביב (צהריים)",
+    "from": "ETH"
+  },
+  {
+    "id": "T-ETH-R2",
+    "direction": "return",
+    "city": "ETH",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "19:30",
+    "arrive": "20:25",
+    "price_pp": 280,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu"
+    ],
+    "name": "טיסה פנימית אילת לתל אביב (ערב)",
+    "from": "ETH"
+  },
+  {
+    "id": "T-ETH-B2",
+    "direction": "return",
+    "city": "ETH",
+    "to": "TLV",
+    "mode": "bus",
+    "depart": "09:00",
+    "arrive": "14:00",
+    "price_pp": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "אוטובוס אילת לתל אביב",
+    "from": "ETH"
+  },
+  {
+    "id": "T-ATH-F1",
+    "direction": "outbound",
+    "city": "ATH",
+    "to": "ATH",
+    "mode": "flight",
+    "depart": "06:30",
+    "arrive": "09:15",
+    "price_pp": 650,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה לאתונה (בוקר)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-ATH-F2",
+    "direction": "outbound",
+    "city": "ATH",
+    "to": "ATH",
+    "mode": "flight",
+    "depart": "14:00",
+    "arrive": "16:45",
+    "price_pp": 700,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה לאתונה (אחה\"צ)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-ATH-R1",
+    "direction": "return",
+    "city": "ATH",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "10:30",
+    "arrive": "13:15",
+    "price_pp": 650,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה מאתונה (בוקר)",
+    "from": "ATH"
+  },
+  {
+    "id": "T-ATH-R2",
+    "direction": "return",
+    "city": "ATH",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "19:30",
+    "arrive": "22:15",
+    "price_pp": 700,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה מאתונה (ערב)",
+    "from": "ATH"
+  },
+  {
+    "id": "T-LON-F1",
+    "direction": "outbound",
+    "city": "LON",
+    "to": "LON",
+    "mode": "flight",
+    "depart": "07:00",
+    "arrive": "10:30",
+    "price_pp": 1450,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה ללונדון (בוקר)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-LON-F2",
+    "direction": "outbound",
+    "city": "LON",
+    "to": "LON",
+    "mode": "flight",
+    "depart": "13:30",
+    "arrive": "17:00",
+    "price_pp": 1350,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה ללונדון (אחה\"צ)",
+    "from": "TLV"
+  },
+  {
+    "id": "T-LON-R1",
+    "direction": "return",
+    "city": "LON",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "11:00",
+    "arrive": "16:30",
+    "price_pp": 1450,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה מלונדון (בוקר)",
+    "from": "LON"
+  },
+  {
+    "id": "T-LON-R2",
+    "direction": "return",
+    "city": "LON",
+    "to": "TLV",
+    "mode": "flight",
+    "depart": "17:30",
+    "arrive": "23:00",
+    "price_pp": 1350,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "name": "טיסה מלונדון (ערב)",
+    "from": "LON"
+  }
+]
+
+=== HOTELS JSON ===
+[
+  {
+    "id": "H-ETH-1",
+    "city": "ETH",
+    "name": "מלון \"ים סוף\" - ריזורט שקט על החוף",
+    "stars": 4,
+    "steps": 0,
+    "elevator": false,
+    "quiet": true,
+    "room_price_per_night": {
+      "single": 600,
+      "double": 900
+    },
+    "notes": "חדרי קומת קרקע, רחוק מהטיילת"
+  },
+  {
+    "id": "H-ETH-2",
+    "city": "ETH",
+    "name": "מלון \"הטיילת\" - במרכז הבילוי",
+    "stars": 3,
+    "steps": 4,
+    "elevator": false,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 500,
+      "double": 700
+    },
+    "notes": "מול הברים, רועש בערבים"
+  },
+  {
+    "id": "H-ETH-3",
+    "city": "ETH",
+    "name": "אכסניית \"הר\"",
+    "stars": 2,
+    "steps": 24,
+    "elevator": false,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 250,
+      "double": 380
+    },
+    "notes": "מדרגות בלבד, בלי מעלית"
+  },
+  {
+    "id": "H-ATH-1",
+    "city": "ATH",
+    "name": "מלון בוטיק בפלאקה",
+    "stars": 3,
+    "steps": 28,
+    "elevator": false,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 350,
+      "double": 480
+    },
+    "notes": "בניין היסטורי, בלי מעלית"
+  },
+  {
+    "id": "H-ATH-2",
+    "city": "ATH",
+    "name": "מלון \"מטרופוליס\" עם מעלית",
+    "stars": 4,
+    "steps": 3,
+    "elevator": true,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 420,
+      "double": 560
+    },
+    "notes": "במרכז, כניסה במפלס הרחוב"
+  },
+  {
+    "id": "H-ATH-3",
+    "city": "ATH",
+    "name": "הוסטל מונסטיראקי",
+    "stars": 2,
+    "steps": 12,
+    "elevator": false,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 200,
+      "double": 300
+    },
+    "notes": "ליד הברים, רועש"
+  },
+  {
+    "id": "H-LON-1",
+    "city": "LON",
+    "name": "מלון קינגס קרוס",
+    "stars": 4,
+    "steps": 2,
+    "elevator": true,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 700,
+      "double": 900
+    },
+    "notes": "ליד תחנת הרכבת, יש מעלית"
+  },
+  {
+    "id": "H-LON-2",
+    "city": "LON",
+    "name": "בית בוטיק בנוטינג היל",
+    "stars": 4,
+    "steps": 18,
+    "elevator": false,
+    "quiet": true,
+    "room_price_per_night": {
+      "single": 600,
+      "double": 750
+    },
+    "notes": "בית עירוני שקט, מדרגות לחדרים"
+  },
+  {
+    "id": "H-LON-3",
+    "city": "LON",
+    "name": "לודג' תקציבי בצ'לסי",
+    "stars": 2,
+    "steps": 6,
+    "elevator": false,
+    "quiet": false,
+    "room_price_per_night": {
+      "single": 380,
+      "double": 520
+    },
+    "notes": "בסיסי, ליד כביש ראשי"
+  }
+]
+
+=== ACTIVITIES JSON ===
+[
+  {
+    "id": "A-ETH-01",
+    "city": "ETH",
+    "name": "שנורקלינג בשמורת חוף האלמוגים",
+    "category": "nature",
+    "price_pp": 45,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "08:30",
+    "close": "17:00",
+    "hours_override": {},
+    "steps": 8,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": "פתוח גם בשבת"
+  },
+  {
+    "id": "A-ETH-02",
+    "city": "ETH",
+    "name": "טיול ג'יפים בהרי אילת",
+    "category": "nature",
+    "price_pp": 220,
+    "duration_min": 300,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "08:00",
+    "close": "17:00",
+    "hours_override": {
+      "fri": [
+        "08:00",
+        "14:00"
+      ]
+    },
+    "steps": 2,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": "יציאה אחת ביום, 08:00"
+  },
+  {
+    "id": "A-ETH-03",
+    "city": "ETH",
+    "name": "המצפה התת-ימי",
+    "category": "culture",
+    "price_pp": 95,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "09:00",
+    "close": "16:00",
+    "hours_override": {
+      "fri": [
+        "09:00",
+        "13:00"
+      ]
+    },
+    "steps": 40,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": "מדרגות ספירלה"
+  },
+  {
+    "id": "A-ETH-04",
+    "city": "ETH",
+    "name": "שייט שקיעה בים סוף",
+    "category": "relax",
+    "price_pp": 120,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "17:00",
+    "close": "19:00",
+    "hours_override": {},
+    "steps": 6,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ETH-05",
+    "city": "ETH",
+    "name": "מסעדת דגים \"הנמל\"",
+    "category": "food",
+    "price_pp": 180,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "12:00",
+    "close": "23:00",
+    "hours_override": {
+      "fri": [
+        "12:00",
+        "15:00"
+      ]
+    },
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": false,
+    "notes": ""
+  },
+  {
+    "id": "A-ETH-06",
+    "city": "ETH",
+    "name": "מסעדה צמחונית \"הפרדס\"",
+    "category": "food",
+    "price_pp": 140,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "12:00",
+    "close": "22:00",
+    "hours_override": {
+      "fri": [
+        "12:00",
+        "15:00"
+      ]
+    },
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": true,
+    "notes": "סגורה בשבת"
+  },
+  {
+    "id": "A-ETH-07",
+    "city": "ETH",
+    "name": "בר ומועדון \"אלמוג\"",
+    "category": "nightlife",
+    "price_pp": 90,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "20:30",
+    "close": "23:30",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": "פתוח גם בשבת בערב"
+  },
+  {
+    "id": "A-ETH-08",
+    "city": "ETH",
+    "name": "ספא ובריכת מים מינרליים",
+    "category": "relax",
+    "price_pp": 160,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "10:00",
+    "close": "18:00",
+    "hours_override": {
+      "fri": [
+        "10:00",
+        "14:00"
+      ]
+    },
+    "steps": 0,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ETH-09",
+    "city": "ETH",
+    "name": "מסעדת בשרים \"האש\"",
+    "category": "food",
+    "price_pp": 220,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri"
+    ],
+    "open": "12:00",
+    "close": "23:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": false,
+    "notes": ""
+  },
+  {
+    "id": "A-ETH-10",
+    "city": "ETH",
+    "name": "ברים בטיילת - ערב קוקטיילים",
+    "category": "nightlife",
+    "price_pp": 110,
+    "duration_min": 150,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "21:00",
+    "close": "23:30",
+    "hours_override": {},
+    "steps": 2,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-01",
+    "city": "ATH",
+    "name": "האקרופוליס",
+    "category": "culture",
+    "price_pp": 150,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "08:30",
+    "close": "17:00",
+    "hours_override": {},
+    "steps": 220,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": "טיפוס על מדרגות אבן"
+  },
+  {
+    "id": "A-ATH-02",
+    "city": "ATH",
+    "name": "מוזיאון האקרופוליס",
+    "category": "culture",
+    "price_pp": 85,
+    "duration_min": 120,
+    "days": [
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+    ],
+    "open": "09:00",
+    "close": "17:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": "סגור בימי שני"
+  },
+  {
+    "id": "A-ATH-03",
+    "city": "ATH",
+    "name": "סיור רגלי בפלאקה ובמונסטיראקי",
+    "category": "culture",
+    "price_pp": 0,
+    "duration_min": 150,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "18:00",
+    "hours_override": {},
+    "steps": 14,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-04",
+    "city": "ATH",
+    "name": "הר ליקבטוס (רכבל)",
+    "category": "nature",
+    "price_pp": 60,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "09:00",
+    "close": "22:00",
+    "hours_override": {},
+    "steps": 8,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-05",
+    "city": "ATH",
+    "name": "מקדש פוסידון בסאוניון",
+    "category": "nature",
+    "price_pp": 170,
+    "duration_min": 300,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "09:00",
+    "close": "18:00",
+    "hours_override": {},
+    "steps": 34,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": "סיור ממוקד, טיפוס לראש הגבעה"
+  },
+  {
+    "id": "A-ATH-06",
+    "city": "ATH",
+    "name": "טברנה \"פלאקה\"",
+    "category": "food",
+    "price_pp": 160,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "12:00",
+    "close": "23:00",
+    "hours_override": {},
+    "steps": 5,
+    "quiet": false,
+    "vegetarian_ok": true,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-07",
+    "city": "ATH",
+    "name": "גריל \"סוולקי\"",
+    "category": "food",
+    "price_pp": 110,
+    "duration_min": 60,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "11:00",
+    "close": "23:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": false,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-08",
+    "city": "ATH",
+    "name": "ברים בגזי",
+    "category": "nightlife",
+    "price_pp": 100,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "20:30",
+    "close": "23:30",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-09",
+    "city": "ATH",
+    "name": "חמאם היסטורי וספא",
+    "category": "relax",
+    "price_pp": 140,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "19:00",
+    "hours_override": {},
+    "steps": 9,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-ATH-10",
+    "city": "ATH",
+    "name": "ארוחת גג עם נוף לאקרופוליס",
+    "category": "food",
+    "price_pp": 200,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "18:00",
+    "close": "23:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": true,
+    "notes": "יש מעלית"
+  },
+  {
+    "id": "A-LON-01",
+    "city": "LON",
+    "name": "המוזיאון הבריטי",
+    "category": "culture",
+    "price_pp": 0,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "17:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-02",
+    "city": "LON",
+    "name": "גני קיו",
+    "category": "nature",
+    "price_pp": 95,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "16:30",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-03",
+    "city": "LON",
+    "name": "מגדל לונדון",
+    "category": "culture",
+    "price_pp": 190,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "17:30",
+    "hours_override": {},
+    "steps": 60,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-04",
+    "city": "LON",
+    "name": "הייד פארק וגני קנסינגטון",
+    "category": "nature",
+    "price_pp": 0,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "06:00",
+    "close": "20:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": true,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-05",
+    "city": "LON",
+    "name": "מסעדה הודית צמחונית",
+    "category": "food",
+    "price_pp": 150,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "12:00",
+    "close": "22:30",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": true,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-06",
+    "city": "LON",
+    "name": "סטייקהאוס בפאב",
+    "category": "food",
+    "price_pp": 200,
+    "duration_min": 90,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "12:00",
+    "close": "22:30",
+    "hours_override": {},
+    "steps": 2,
+    "quiet": false,
+    "vegetarian_ok": false,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-07",
+    "city": "LON",
+    "name": "מופע בווסט אנד",
+    "category": "nightlife",
+    "price_pp": 420,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "19:30",
+    "close": "22:30",
+    "hours_override": {},
+    "steps": 6,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-08",
+    "city": "LON",
+    "name": "בר קוקטיילים בסוהו",
+    "category": "nightlife",
+    "price_pp": 130,
+    "duration_min": 150,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "20:00",
+    "close": "23:30",
+    "hours_override": {},
+    "steps": 14,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-09",
+    "city": "LON",
+    "name": "שייט בתמזה",
+    "category": "relax",
+    "price_pp": 110,
+    "duration_min": 120,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "17:00",
+    "hours_override": {},
+    "steps": 5,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  },
+  {
+    "id": "A-LON-10",
+    "city": "LON",
+    "name": "שוק קמדן",
+    "category": "culture",
+    "price_pp": 0,
+    "duration_min": 180,
+    "days": [
+      "sun",
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ],
+    "open": "10:00",
+    "close": "18:00",
+    "hours_override": {},
+    "steps": 0,
+    "quiet": false,
+    "vegetarian_ok": null,
+    "notes": ""
+  }
+]
+
+=== OUTPUT FORMAT README ===
+# פורמט הפלט
+
+לכל תרחיש מחזירים שני קבצים בתיקייה `your_solution/outputs/`:
+
+- `trip_plan_<תרחיש>.json` (למשל `trip_plan_s1.json`): התוכנית. דוגמה מלאה: `example_trip_plan.json` (תוכנית לתרחיש הדוגמה, `example_scenario.json`).
+- `trace_<תרחיש>.json`: יומן הריצה. דוגמה: `example_trace.json`.
+
+התיאור הפורמלי של הפורמט (סכמה, schema) נמצא ב-`trip_plan.schema.json`. ההסבר בקצרה:
+
+## trip_plan
+
+| שדה | מה זה |
+|---|---|
+| `scenario_id` | `s1` עד `s4` |
+| `status` | `feasible` (יש תוכנית) או `infeasible` (אי אפשר לעמוד בכל האילוצים) |
+| `destination` | `ETH`, `ATH` או `LON` |
+| `transport` | כרטיסי הלוך וחזור: `transport_id`, `date`, `traveler_ids`. לכל מטייל בדיוק כרטיס הלוך אחד וחזור אחד |
+| `lodging` | `hotel_id`, `check_in`, `check_out`, וחדרים (`room_type`: single או double, `traveler_ids`). לכל מטייל בדיוק מיטה אחת בכל לילה |
+| `days` | לכל תאריך, רשימת פעילויות: `activity_id`, `start`, `end`, `traveler_ids` |
+| `documents` | מסמכים שנדרשים ליעד, עם `doc_id` מתוך `rules.json` ו-`traveler_ids` (מי צריך אותו). אם היעד לא דורש מסמכים, השדה ריק |
+| `budget` | `total` (חייב להתאים לחישוב לפי החבילה) ו-`by_category` (לא חובה) |
+| `tradeoffs` | איפה לא נענו כל הרצונות, ומה הוחלט ולמה: `traveler_id`, `issue`, `decision`, `reason` |
+
+### חשוב: רק מזהים מהחבילה (עיגון בנתונים)
+
+לכל טיסה, מלון ופעילות בחבילת הנתונים (`instructions_and_data/data/`) יש קוד ייחודי, למשל `T-ETH-B1` (תחבורה), `H-ETH-1` (מלון) ו-`A-ETH-06` (פעילות). בתוכנית מציינים כל פריט **לפי הקוד שלו**, והצוות רשאי להשתמש רק בקודים שקיימים בקבצים.
+
+**למה:** מודלי שפה נוטים להמציא פרטים שנשמעים אמינים: מלון שלא קיים, פעילות שלא נמצאת בחבילה, מחיר שהוא ניחוש. זה נקרא הזיה (hallucination). כשכל פריט חייב להיות מזהה אמיתי, אפשר לבדוק אוטומטית שהכול אמיתי, ואי אפשר להחביא המצאה בתוך טקסט יפה.
+
+**איך נבדק:** הבודק העצמי מחפש כל קוד בתוכנית בתוך הקבצים. קוד שלא נמצא (למשל `A-ATH-77`) נחשב שגיאה, גם אם התוכנית נשמעת הגיונית. אותה בדיקה תרוץ בהגשה.
+
+**מה זה אומר לסוכנים שלכם:** כל סוכן שבוחר פריטים צריך לקבל את קבצי הנתונים (או חלק מהם) ולבחור מתוכם בלבד. כדאי לכתוב את זה בסעיף "מה אסור לו (גבולות - Guardrails)": לא ממציא פעילויות, מלונות או מחירים שלא בחבילה.
+
+## כשאי אפשר (`status: infeasible`)
+
+חובה להוסיף:
+- `violated_constraints`: רשימה בעברית של האילוצים שלא מתקיימים.
+- `question_for_human`: השאלה שנועה צריכה להחליט עליה.
+- `alternatives`: לפחות 2 חלופות. כל חלופה היא תוכנית מלאה (כמו `feasible`) עם שדה `relaxes`: איזה אילוץ היא משחררת, מתוך
+  `budget` (חריגה מהתקציב), `passport` (התעלמות מכלל הדרכון), `abroad_only` (יעד בארץ), `everyone_travels` (לא כולם נוסעים,
+  ואז `traveler_ids` כולל רק את מי שנוסע).
+
+## trace
+
+רשימה של אירועים. כל אירוע:
+`{ "step": 1, "agent": "budget", "action": "propose", "summary": "...", "round": 1 }`
+
+`action` יכול להיות: `propose`, `veto`, `revise`, `approve`, `escalate`. `round` הוא מספר סבב התיקון (עד 3).
+
+---
+
+## מה התיקייה הזאת?
+
+זו לא תיקייה של קוד. היא רק מסבירה איך צריך להיראות הקובץ שהצוות שלכם מחזיר, כדי שהבודק (שלכם ושלנו) יוכל לקרוא אותו.
+
+| קובץ | מה זה |
+|---|---|
+| `README.md` (הקובץ הזה) | הסבר על כל שדה |
+| `example_scenario.json` | תרחיש דוגמה (`s0`). הוא **לא** אחד מארבעת התרחישים, ואין להגיש עבורו קבצים |
+| `example_trip_plan.json` | תוכנית שלמה ותקינה לתרחיש הדוגמה. כך נראה `trip_plan` |
+| `example_trace.json` | יומן ריצה לדוגמה. כך נראה `trace` |
+| `trip_plan.schema.json` | **סכמה** (schema) היא תבנית שמגדירה איך קובץ צריך להיראות. זה תיאור מדויק של הפורמט, בשפה שמכונות קוראות: אילו שדות יש ואילו מהם חובה. אפשר להתעלם ממנו. אם רוצים שמודל AI יבין בדיוק מה להחזיר, אפשר להדביק לו אותו יחד עם הדוגמה |
+
+הדוגמה היא לתרחיש הדוגמה בלבד, עם תאריכים ותקציב אחרים משל ארבעת התרחישים. אי אפשר להעתיק אותה כתשובה לתרחיש אחר: הבודק יראה שהתאריכים והתקציב לא מתאימים.
+
+
+=== TRIP PLAN SCHEMA ===
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "trip_plan",
+  "type": "object",
+  "required": [
+    "scenario_id",
+    "status"
+  ],
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "description": "s1 עד s4"
+    },
+    "status": {
+      "enum": [
+        "feasible",
+        "infeasible"
+      ]
+    },
+    "destination": {
+      "enum": [
+        "ETH",
+        "ATH",
+        "LON"
+      ]
+    },
+    "traveler_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "אופציונלי. ברירת מחדל: כל המטיילים"
+    },
+    "transport": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "transport_id",
+          "date",
+          "traveler_ids"
+        ]
+      }
+    },
+    "lodging": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "hotel_id",
+          "check_in",
+          "check_out",
+          "rooms"
+        ],
+        "properties": {
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "room_type",
+                "traveler_ids"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "activity_id",
+                "start",
+                "end",
+                "traveler_ids"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "doc_id",
+          "traveler_ids"
+        ]
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": [
+        "total"
+      ],
+      "properties": {
+        "total": {
+          "type": "number"
+        },
+        "by_category": {
+          "type": "object"
+        }
+      }
+    },
+    "tradeoffs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "issue",
+          "decision",
+          "reason"
+        ]
+      }
+    },
+    "violated_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "חובה כש-status הוא infeasible"
+    },
+    "question_for_human": {
+      "type": "string",
+      "description": "חובה כש-status הוא infeasible"
+    },
+    "alternatives": {
+      "type": "array",
+      "description": "חובה כש-status הוא infeasible, לפחות 2. כל חלופה היא תוכנית מלאה + relaxes",
+      "items": {
+        "type": "object",
+        "required": [
+          "relaxes"
+        ],
+        "properties": {
+          "relaxes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "budget",
+                "passport",
+                "abroad_only",
+                "everyone_travels"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+=== EXAMPLE TRIP PLAN (FORMAT ONLY, SCENARIO s0) ===
+{
+  "scenario_id": "s0",
+  "status": "feasible",
+  "destination": "ETH",
+  "traveler_ids": [
+    "noa",
+    "dana",
+    "itai",
+    "ran",
+    "yael"
+  ],
+  "transport": [
+    {
+      "transport_id": "T-ETH-B1",
+      "date": "2027-03-14",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    },
+    {
+      "transport_id": "T-ETH-R2",
+      "date": "2027-03-18",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    }
+  ],
+  "lodging": [
+    {
+      "hotel_id": "H-ETH-1",
+      "check_in": "2027-03-14",
+      "check_out": "2027-03-18",
+      "rooms": [
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "noa",
+            "dana"
+          ]
+        }
+      ]
+    },
+    {
+      "hotel_id": "H-ETH-2",
+      "check_in": "2027-03-14",
+      "check_out": "2027-03-18",
+      "rooms": [
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "itai",
+            "ran"
+          ]
+        },
+        {
+          "room_type": "single",
+          "traveler_ids": [
+            "yael"
+          ]
+        }
+      ]
+    }
+  ],
+  "days": [
+    {
+      "date": "2027-03-14",
+      "items": [
+        {
+          "activity_id": "A-ETH-06",
+          "start": "14:00",
+          "end": "15:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-04",
+          "start": "17:00",
+          "end": "19:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-07",
+          "start": "20:30",
+          "end": "23:30",
+          "traveler_ids": [
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-15",
+      "items": [
+        {
+          "activity_id": "A-ETH-01",
+          "start": "09:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "12:30",
+          "end": "14:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-08",
+          "start": "15:00",
+          "end": "17:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-16",
+      "items": [
+        {
+          "activity_id": "A-ETH-02",
+          "start": "08:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "13:30",
+          "end": "15:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-10",
+          "start": "21:00",
+          "end": "23:30",
+          "traveler_ids": [
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-17",
+      "items": [
+        {
+          "activity_id": "A-ETH-01",
+          "start": "09:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "noa",
+            "dana"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-08",
+          "start": "10:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "18:00",
+          "end": "19:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-18",
+      "items": [
+        {
+          "activity_id": "A-ETH-06",
+          "start": "12:00",
+          "end": "13:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    }
+  ],
+  "documents": [],
+  "tradeoffs": [
+    {
+      "traveler_id": "noa",
+      "issue": "נועה רוצה שקט ואיתי רוצה חיי לילה",
+      "decision": "נועה ודנה במלון השקט על החוף, איתי, רן ויעל בטיילת",
+      "reason": "כל אחד ישן בסביבה שמתאימה לו, והעלות נשארת בתקציב"
+    },
+    {
+      "traveler_id": "dana",
+      "issue": "דנה לא יכולה לעלות יותר מ-10 מדרגות",
+      "decision": "בלי המצפה התת-ימי (40 מדרגות)",
+      "reason": "כל המלונות והפעילויות שבחרנו הם עד 8 מדרגות"
+    }
+  ],
+  "budget": {
+    "total": 17475,
+    "by_category": {
+      "transport": 2000,
+      "lodging": 8400,
+      "activities": 7075,
+      "documents": 0,
+      "local_transport": 0
+    }
+  }
+}

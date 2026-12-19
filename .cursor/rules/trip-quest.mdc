@@ -1,0 +1,109 @@
+---
+description: Trip Quest project requirements and engineering guidelines
+alwaysApply: true
+---
+
+# Trip Quest
+
+## 1. Project context and objectives
+
+- This is **Place-IL AI Playground – The Trip Quest**: a multi-agent group travel planning system.
+- Plan a 5-day trip for 5 travelers (`noa`, `dana`, `itai`, `ran`, `yael`) from `TLV` using only the provided world: destinations `ETH`, `ATH`, `LON`.
+- Complete all four stages in order:
+  1. Single agent + genuine failure log (`s2`, `s3`)
+  2. Team design
+  3. Per-agent definition and isolated tests
+  4. Orchestrator, flow, stop/veto/human rules, and runs on `s1`–`s4`
+- Original sources of truth:
+  - `README.md`
+  - `instructions_and_data/scenarios/`
+  - `instructions_and_data/data/`
+  - `instructions_and_data/output-format/` (including `trip_plan.schema.json` and the visual guide)
+  - `instructions_and_data/selfValidationTool/validate.py`
+  - Stage READMEs and templates under `your_solution/`
+- Not every scenario is necessarily solvable. The team must decide feasibility; the validator does not.
+
+## 2. Repository boundaries
+
+- Treat `instructions_and_data/` as read-only.
+- Never modify provided datasets, scenarios, schemas, examples, visual docs, or the validation script.
+- Put implementation code only in `your_solution/yourProjectCode/`.
+- Preserve the required submission layout:
+  - `your_solution/stage1-single-agent/`
+  - `your_solution/stage2-team-design/`
+  - `your_solution/stage3-agents/`
+  - `your_solution/stage4-travel-agent/`
+  - `your_solution/outputs/`
+  - `your_solution/yourProjectCode/`
+- Fill stage templates in place. Do not invent extra required submission folders.
+- Do not replace the root `README.md` until the final documentation stage.
+- `_example-agent/` is format-only. Folders starting with `_` are not counted as agents.
+
+## 3. Development methodology
+
+- Follow the four stages in order. Do not prematurely implement future stages.
+- Stage 1 must use one agent. Preserve genuine failures. Do not polish that agent until it is perfect.
+- Never fabricate failure logs, test results, agent messages, or execution traces.
+- Do not hardcode solutions or scenario-specific answers (`s1`–`s4`).
+- Build reusable logic that works from any scenario JSON plus the provided datasets.
+- Do not copy `example_trip_plan.json` / `example_trace.json`. They belong to `s0` and are not submissions.
+- Stage 1 outputs are process evidence, not the final `outputs/` submission.
+
+## 4. Agent requirements
+
+- Maximum five agents, including the orchestrator (travel agent).
+- All communication must pass through the orchestrator. Agents do not talk to each other.
+- For each agent, define: responsibility, inputs, outputs, allowed tools/data, Guardrails, veto authority, and why it exists.
+- Maximum three correction rounds. If still unresolved, `escalate` and stop arguing.
+- Human escalation (`status: infeasible`) requires:
+  - `violated_constraints` (Hebrew, human-readable)
+  - `question_for_human` (one clear question for Noa)
+  - at least two complete alternative plans, each with `relaxes` from: `budget`, `passport`, `abroad_only`, `everyone_travels`
+- Hard constraints include: allowed destination, `abroad_only`, everyone travels, passport rules, required documents, `max_steps`, vegetarian food, opening days/hours/duration, transport availability, one outbound + one return ticket per traveler, one bed per traveler per night, group and personal budgets, grounding in real IDs.
+- Soft preferences are `wishes` only (`noa`: quiet/nature, `itai`: nightlife). If unmet, record the decision in `tradeoffs`.
+- Ground every travel fact in `instructions_and_data/data/`. Never invent IDs, hotels, transport, activities, prices, hours, or rules.
+- If a fact is not in the package, it does not exist.
+
+## 5. Engineering principles
+
+- Prefer modular, readable, maintainable Python.
+- Use structured outputs and explicit data contracts between agents and the orchestrator.
+- Prefer deterministic code for arithmetic, dates, weekday mapping, cost totals, and factual constraint checks.
+- Use LLMs where reasoning, interpretation, negotiation, or explanation add value.
+- Consider token usage, latency, reliability, and cost. Pass filtered data when full datasets are unnecessary.
+- Document important architectural decisions and trade-offs when they are made.
+- Include meaningful tests and error handling.
+- Keep execution traces accurate and reproducible where possible. Trace events must match real agent actions: `propose`, `veto`, `revise`, `approve`, `escalate`.
+- Do not lock a framework, model, or final agent architecture until that decision is explicitly made.
+
+## 6. Validation and submission
+
+- Satisfy both the written requirements and the validator. The official JSON Schema is incomplete; follow the documented plan format and validator behavior.
+- Never exploit validator gaps (missing tradeoffs, omitted days, unused fields, infeasible claims that were not actually analyzed, and similar).
+- For each of `s1`–`s4`, write:
+  - `your_solution/outputs/trip_plan_<sid>.json`
+  - `your_solution/outputs/trace_<sid>.json`
+- `budget.total` must match package-based cost, including lodging, transport, activities, documents, and local transport.
+- Document assumptions and ambiguities (for example passport “departure date”, unused `today`, elevator vs steps).
+- Run official validation from repo root before claiming submission readiness:
+  - `python3 instructions_and_data/selfValidationTool/validate.py`
+  - On Windows, use `python` if `python3` is unavailable.
+- Never claim a test or validation passed without running it.
+- The validator checks outputs only. Stages 1–4, README, and project code are still required for submission.
+
+## 7. Security
+
+- Never expose or commit API keys, secrets, or `.env` files.
+- Use environment variables for credentials.
+- Keep `.env.example` limited to key names and empty values.
+- Exclude virtual environments, `node_modules`, and other dependency directories from Git.
+- The submission repo must be public; assume every committed file is visible.
+
+## 8. Collaboration
+
+- Explain each development step in simple Hebrew.
+- Keep code, identifiers, and technical documentation in English unless otherwise requested.
+- Explain important decisions, alternatives, and trade-offs.
+- Help the user understand the implementation well enough to explain it independently in technical interviews.
+- Do not commit or push without an explicit user request.
+- Do not implement, install, or change Git state unless the current request asks for it.
