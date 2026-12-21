@@ -27,7 +27,6 @@ from trip_quest.contracts import (
     Destination,
     IsoDate,
     NonEmptyStr,
-    TravelerId,
 )
 from trip_quest.gemini_client import generation_schema
 
@@ -39,7 +38,7 @@ DecisionType = Literal[
     "planning_brief",
     "revision_decision",
     "alternative_selection",
-    "final_narrative",
+    "human_question",
 ]
 RevisionAction = Literal[
     "approve",
@@ -74,29 +73,16 @@ class RevisionDecision(ContractModel):
     rationale: NonEmptyStr
 
 
-class NarrativeTradeoff(ContractModel):
-    traveler_id: TravelerId
-    issue: NonEmptyStr
-    decision: NonEmptyStr
-    reason: NonEmptyStr
-    covers: list[NonEmptyStr] = Field(default_factory=list)
-
-
-class PlanNarrative(ContractModel):
-    plan_key: NonEmptyStr
-    tradeoffs: list[NarrativeTradeoff] = Field(default_factory=list)
-
-
-class FinalNarrative(ContractModel):
-    plans: list[PlanNarrative] = Field(min_length=1)
-    question_for_human: str | None = None
+class HumanQuestion(ContractModel):
+    question_for_human: NonEmptyStr
+    rationale: NonEmptyStr
 
 
 DECISION_MODELS: dict[str, type[ContractModel]] = {
     "planning_brief": PlanningBrief,
     "revision_decision": RevisionDecision,
     "alternative_selection": AlternativeSelection,
-    "final_narrative": FinalNarrative,
+    "human_question": HumanQuestion,
 }
 
 

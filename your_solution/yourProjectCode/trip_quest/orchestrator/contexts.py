@@ -17,18 +17,24 @@ from trip_quest.agent_context import (
     build_itinerary_context,
     build_logistics_context,
 )
-from trip_quest.contracts import ItineraryProposal, LogisticsProposal, ValidationReport
-from trip_quest.costs import clock_to_minutes, minutes_to_clock, traveler_windows, trip_dates
+from trip_quest.contracts import ItineraryProposal, ValidationReport
+from trip_quest.costs import clock_to_minutes, minutes_to_clock, trip_dates, trip_nights
 from trip_quest.data_access import (
     World,
-    activity_hours,
     filter_activities,
     filter_hotels,
     filter_transport,
     weekday_code,
 )
 from trip_quest.feasibility import ScreeningResult
-from trip_quest.orchestrator.quality import participation_facts, quality_flags
+from trip_quest.orchestrator.quality import (
+    exclusion_review,
+    gap_suggestions,
+    participation_facts,
+    quality_flags,
+    quality_summary,
+    schedulable_options,
+)
 from trip_quest.orchestrator.routing import (
     ACTION_DESCRIPTIONS,
     blocking,
@@ -148,7 +154,14 @@ def logistics_context(
         if destination in screening.destinations
     }
     ctx["required_traveler_ids"] = list(track.traveler_ids)
-    ctx["verified_package_bounds"] = bounds
+    ctx["verified_package_bounds"] = {
+        key: {name: value for name, value in item.items() if name != "reference_packages"}
+        for key, item in bounds.items()
+    }
+    ctx["verified_reference_packages"] = {
+        key: item.get("reference_packages", []) for key, item in bounds.items() if key in allowed
+    }
+    ctx["lodging_cost_per_traveler_full_stay_ils"] = lodging_cost_table(world, allowed, len(trip_nights(scenario)))
     ctx["orchestrator_brief"] = {
         "priorities": brief.get("priorities", []),
         "logistics_guidance": brief.get("logistics_guidance", ""),
@@ -162,75 +175,30 @@ def logistics_context(
         "traveler_ids must equal required_traveler_ids.",
         "verified_package_bounds is the Python-verified minimum logistics cost with zero activities; "
         "leave budget for meaningful activities.",
+        "verified_reference_packages are complete packages that passed the validation engine, with what each "
+        "leaves for activities (group and capped travelers). Every shekel spent on logistics above them is a "
+        "shekel no traveler can spend on activities. If you choose a costlier package, state the reason.",
+        "lodging_cost_per_traveler_full_stay_ils shows each traveler's share for the whole stay: a single room "
+        "is paid by one traveler, a double room is split between its two occupants.",
     ]
     return ctx
 
 
-def schedulable_options(
-    world: World,
-    scenario: dict[str, Any],
-    logistics: LogisticsProposal,
-) -> dict[str, list[dict[str, Any]]]:
-    """Per date: activities that fit, with the legal start window and who may join."""
-
-    travelers = _travelers(scenario)
-    arrive, leave = traveler_windows(world, logistics)
-    start, end = scenario["trip"]["start_date"], scenario["trip"]["end_date"]
-    options: dict[str, list[dict[str, Any]]] = {}
-    for iso_date in trip_dates(scenario):
-        weekday = weekday_code(iso_date)
-        day_options = []
-        for activity in filter_activities(world, city=logistics.destination):
-            if weekday not in activity["days"]:
-                continue
-            open_at, close_at = activity_hours(activity, weekday)
-            duration = activity["duration_min"]
-            windows: dict[str, tuple[int, int]] = {}
-            not_allowed: dict[str, str] = {}
-            for traveler_id in logistics.traveler_ids:
-                traveler = travelers[traveler_id]
-                if traveler.get("max_steps") is not None and activity["steps"] > traveler["max_steps"]:
-                    not_allowed[traveler_id] = f"steps {activity['steps']} > max_steps {traveler['max_steps']}"
-                    continue
-                if (
-                    traveler.get("dietary") == "vegetarian"
-                    and activity["category"] == "food"
-                    and not activity.get("vegetarian_ok")
-                ):
-                    not_allowed[traveler_id] = "not vegetarian_ok"
-                    continue
-                begin, finish = clock_to_minutes(open_at), clock_to_minutes(close_at)
-                if iso_date == start and traveler_id in arrive:
-                    begin = max(begin, arrive[traveler_id])
-                if iso_date == end and traveler_id in leave:
-                    finish = min(finish, leave[traveler_id])
-                if finish - begin < duration:
-                    not_allowed[traveler_id] = "does not fit the arrival or leave window"
-                    continue
-                windows[traveler_id] = (begin, finish)
-            if not windows:
-                continue
-            begin = max(item[0] for item in windows.values())
-            finish = min(item[1] for item in windows.values())
-            if finish - begin < duration:
-                continue
-            day_options.append(
-                {
-                    "activity_id": activity["id"],
-                    "name": activity["name"],
-                    "category": activity["category"],
-                    "price_pp": activity["price_pp"],
-                    "duration_min": duration,
-                    "earliest_start": minutes_to_clock(begin),
-                    "latest_start": minutes_to_clock(finish - duration),
-                    "must_end_by": minutes_to_clock(finish),
-                    "allowed_travelers": sorted(windows),
-                    "not_allowed": not_allowed,
-                    "quiet": activity.get("quiet"),
-                }
-            )
-        options[iso_date] = day_options
-    return options
+def lodging_cost_table(world: World, destinations: Iterable[str], nights: int) -> dict[str, list[dict]]:
+    table: dict[str, list[dict]] = {}
+    for destination in destinations:
+        rows = []
+        for hotel in filter_hotels(world, city=destination):
+            prices = hotel["room_price_per_night"]
+            row = {"hotel_id": hotel["id"], "quiet": hotel.get("quiet"), "steps": hotel["steps"]}
+            if "single" in prices:
+                row["single_room_one_traveler"] = prices["single"] * nights
+            if "double" in prices:
+                share = prices["double"] * nights / 2
+                row["double_room_each_of_two"] = int(share) if share == int(share) else share
+            rows.append(row)
+        table[destination] = rows
+    return table
 
 
 def _option_index(options: dict[str, list[dict]]) -> dict[tuple[str, str], dict]:
@@ -316,6 +284,47 @@ def revision_feedback(
     return feedback
 
 
+def participation_feedback(world: World, scenario: dict[str, Any], track: Any) -> list[dict[str, Any]]:
+    """Non-binding participation feedback for an itinerary revision."""
+
+    if track.itinerary is None or track.logistics is None:
+        return []
+    report = track.plan_report
+    feedback: list[dict[str, Any]] = []
+    review = exclusion_review(world, scenario, track.logistics, track.itinerary, report, track.relax)
+    for traveler_id, misses in review["missed_shared_items"].items():
+        avoidable = [
+            {key: miss[key] for key in ("date", "activity_id", "price_pp")}
+            for miss in misses
+            if miss["reason"] == "avoidable"
+        ]
+        if avoidable:
+            feedback.append(
+                {
+                    "code": "AVOIDABLE_EXCLUSION",
+                    "owner": "itinerary",
+                    "binding": False,
+                    "traveler_ids": [traveler_id],
+                    "message": f"{traveler_id} is left out of shared items they may join and can afford one at a time.",
+                    "items": avoidable,
+                }
+            )
+    for gap in gap_suggestions(world, scenario, track.logistics, track.itinerary, report, track.relax):
+        if gap["options"]:
+            feedback.append(
+                {
+                    "code": "DAY_WITHOUT_ACTIVITY",
+                    "owner": "itinerary",
+                    "binding": False,
+                    "traveler_ids": [gap["traveler_id"]],
+                    "dates": [gap["date"]],
+                    "message": f"{gap['traveler_id']} has nothing on {gap['date']}; cheapest allowed options are listed.",
+                    "options": gap["options"],
+                }
+            )
+    return feedback
+
+
 def itinerary_context(
     scenario: dict[str, Any],
     world: World,
@@ -333,7 +342,10 @@ def itinerary_context(
     ctx = build_itinerary_context(payload)
     ctx.pop("logistics_validation", None)
     options = schedulable_options(world, scenario, track.logistics)
-    remaining = ctx["remaining_personal_budget_ils"] or {}
+    budget_relaxed = "budget" in track.relax
+    remaining = {} if budget_relaxed else ctx["remaining_personal_budget_ils"] or {}
+    if budget_relaxed:
+        ctx["notes"] = [note for note in ctx["notes"] if not note.startswith("Stay inside remaining")]
     for day_options in options.values():
         for option in day_options:
             option["price_exceeds_remaining_personal_budget_for"] = [
@@ -345,9 +357,32 @@ def itinerary_context(
     ctx["spend_limits"] = {
         "remaining_group_budget_ils": ctx["remaining_group_budget_ils"],
         "remaining_personal_budget_ils": ctx["remaining_personal_budget_ils"],
-        "rule": "Each participation costs that activity's price_pp. Python computes the official totals.",
+        "rule": "Each participation costs that activity's price_pp, so paid participations add up per traveler. "
+        "The sum for each capped traveler must stay within remaining_personal_budget_ils, and the sum for all "
+        "travelers within remaining_group_budget_ils. Python computes the official totals.",
     }
+    if budget_relaxed:
+        ctx["spend_limits"]["rule"] = (
+            "Budget is relaxed in this alternative: it already exceeds the budget and Noa must approve the "
+            "overrun, so the remaining figures can be negative and do not block activities. Every paid "
+            "participation (price_pp per traveler) makes the overrun larger: build a full plan for everyone, "
+            "and prefer free and cheap options. Python computes the official totals."
+        )
     ctx["wish_support"] = destination_facts(world, track.logistics.destination, scenario)
+    days = len(trip_dates(scenario))
+    ctx["participation_guidance"] = {
+        "goals": [
+            "Shared group experiences: prefer items that every allowed traveler joins.",
+            "Every traveler should have something on each full day when an allowed, affordable option exists.",
+            "Do not leave a traveler out of an item they are allowed to join and can afford, unless you say why.",
+            "Vary categories across the trip; do not fill days with repeated meals.",
+            "For travelers with a small remaining personal budget, prefer free or cheap options so they can join more.",
+        ],
+        "status": "goals, not hard rules; the engine enforces only the hard constraints",
+        "personal_spend_guide_per_trip_day_ils": {
+            traveler_id: value // days for traveler_id, value in remaining.items() if value is not None
+        },
+    }
     ctx["orchestrator_guidance"] = brief.get("itinerary_guidance", "")
     targeted = pending.get("target") == "itinerary"
     ctx["revision_feedback"] = pending.get("feedback") if targeted else None
@@ -357,8 +392,7 @@ def itinerary_context(
         "schedulable_options_by_date lists every activity that fits a date. Use only those, "
         "start between earliest_start and latest_start, and end by must_end_by.",
         "Only travelers in allowed_travelers may join that option on that date.",
-        "Paid participations add up per traveler; the sum for each capped traveler must stay within "
-        "remaining_personal_budget_ils, and the sum for all travelers within remaining_group_budget_ils.",
+        "Paid participations add up per traveler; see spend_limits for what the plan may spend.",
         "If this is a revision, change only dates_to_change; every other date is preserved by the orchestrator.",
         "participation_notes are not used for any official figure.",
     ]
@@ -372,7 +406,10 @@ def advocate_context(scenario: dict[str, Any], world: World, track: Any) -> dict
     ctx = build_advocate_context(payload)
     facts = participation_facts(world, scenario, track.itinerary, track.traveler_ids)
     ctx["participation_facts"] = facts
-    ctx["participation_flags"] = quality_flags(facts)
+    ctx["participation_flags"] = quality_flags(facts, world)
+    ctx["missed_shared_items"] = exclusion_review(
+        world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax
+    )["missed_shared_items"]
     return ctx
 
 
@@ -503,7 +540,36 @@ def revision_context(
         context["logistics_cost_vs_cheapest_valid_package"] = comparison
     if track.itinerary is not None:
         facts = participation_facts(world, scenario, track.itinerary, track.traveler_ids)
-        context["participation"] = {"facts": facts, "flags": quality_flags(facts)}
+        context["participation"] = {
+            "facts": facts,
+            "flags": quality_flags(facts, world),
+            "missed_shared_items": exclusion_review(
+                world, scenario, track.logistics, track.itinerary, report, track.relax
+            )["missed_shared_items"],
+            "reason_meaning": {
+                "avoidable": "allowed, fits the time window, and affordable on its own: a planning choice",
+                "personal_budget": "joining would put the traveler above the personal cap",
+                "group_budget": "joining would put the plan above the group budget",
+                "steps/diet/arrival/departure/overlap": "hard constraint for this traveler",
+            },
+            "affordable_options_for_days_without_activity": gap_suggestions(
+                world, scenario, track.logistics, track.itinerary, report, track.relax
+            ),
+        }
+        if report is not None and report.passed:
+            context["candidate_quality"] = quality_summary(
+                world, scenario, track.logistics, track.itinerary, report, track.relax
+            )
+    best = track.best_verified
+    if best is not None and (best.itinerary != track.itinerary or best.logistics != track.logistics):
+        context["best_verified_candidate"] = {
+            "round": best.round,
+            "quality": quality_summary(world, scenario, best.logistics, best.itinerary, best.report, track.relax),
+            "total_ils": best.report.computed_budget.total if best.report.computed_budget else None,
+            "quality_key_rule": "lower key is better: travelers without activity, traveler-days without "
+            "activity, avoidable missed shared items, then more activities for the least served traveler, "
+            "more distinct activities, more shared items",
+        }
     if track.logistics is not None:
         context["destination_facts"] = destination_facts(world, track.logistics.destination, scenario)
         context["schedulable_options_by_date"] = {

@@ -72,7 +72,6 @@ class Track:
     blocking_signatures: list[tuple] = field(default_factory=list)
     itinerary_fingerprints: list[str] = field(default_factory=list)
     logistics_fingerprints: list[str] = field(default_factory=list)
-    strip_round: int | None = None
     advocate_round: int | None = None
     restored_preserved: list[str] = field(default_factory=list)
 

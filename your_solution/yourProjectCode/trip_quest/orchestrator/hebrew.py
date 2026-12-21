@@ -7,6 +7,7 @@ their numbers and IDs are authoritative by construction.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Iterable
 
 from trip_quest.contracts import (
@@ -27,6 +28,13 @@ RELAX_HE = {
     "everyone_travels": "לא כל המטיילים נוסעים",
 }
 MAX_LISTED = 4
+
+
+HEBREW_PATTERN = re.compile(r"[\u0590-\u05FF]")
+
+
+def is_hebrew(text: str) -> bool:
+    return bool(HEBREW_PATTERN.search(text))
 
 
 def name_of(scenario: dict[str, Any], traveler_id: str) -> str:
@@ -239,76 +247,167 @@ def approve_summary(report: ValidationReport, relax: Iterable[str]) -> str:
 # --------------------------------------------------------------------------
 
 
+WISH_CATEGORY = {"WISH_NATURE_UNMET": ("nature", "טבע"), "WISH_NIGHTLIFE_UNMET": ("nightlife", "חיי לילה")}
+
+
+def _ids(items: Iterable[str]) -> str:
+    unique = list(dict.fromkeys(items))
+    listed = ", ".join(unique[:MAX_LISTED])
+    return listed + (f" ועוד {len(unique) - MAX_LISTED}" if len(unique) > MAX_LISTED else "")
+
+
 def wish_tradeoff(
-    code: str,
+    violation: Violation,
     scenario: dict[str, Any],
     world: World,
     logistics: LogisticsProposal,
-    destination_facts: dict[str, Any],
+    options: dict[str, list[dict[str, Any]]],
 ) -> dict[str, str] | None:
-    if code == "WISH_QUIET_UNMET":
-        hotels = sorted({stay.hotel_id for stay in logistics.lodging if any("noa" in room.traveler_ids for room in stay.rooms)})
-        quiet = destination_facts.get("quiet_hotels", [])
-        reason = (
-            f"אין ב-{city(world, logistics.destination)} מלון שקט בחבילה"
-            if not quiet
-            else f"המלון השקט ביעד ({', '.join(quiet)}) לא נבחר בתוכנית המאומתת"
-        )
+    """Unmet wish, with reasons whose numbers belong to the named hotel or activity."""
+
+    traveler_id = violation.traveler_ids[0] if violation.traveler_ids else None
+    if traveler_id is None:
+        return None
+    who = name_of(scenario, traveler_id)
+    place = city(world, logistics.destination)
+    if violation.code == "WISH_QUIET_UNMET":
+        hotels = sorted({stay.hotel_id for stay in logistics.lodging if any(traveler_id in room.traveler_ids for room in stay.rooms)})
+        quiet = [hotel for hotel in world.hotels.values() if hotel["city"] == logistics.destination and hotel.get("quiet")]
+        if not quiet:
+            reason = f"אין ב-{place} מלון שמסומן כשקט"
+        else:
+            reason = "; ".join(
+                f"המלון השקט {hotel['id']} עולה {hotel['room_price_per_night']['single']} ₪ ללילה בחדר יחיד "
+                f"ו-{hotel['room_price_per_night']['double']} ₪ ללילה בחדר זוגי, והוא לא נבחר בחבילה המאומתת"
+                for hotel in quiet
+            )
         return {
-            "traveler_id": "noa",
-            "issue": f"נועה ביקשה שקט, והמלון שלה ({', '.join(hotels)}) לא מסומן כשקט",
-            "decision": f"נועה נשארת ב-{', '.join(hotels)}",
+            "traveler_id": traveler_id,
+            "issue": f"{who} ביקש/ה שקט, והמלון ({_ids(hotels)}) לא מסומן כשקט",
+            "decision": f"{who} לן/ה ב-{_ids(hotels)}",
             "reason": reason,
         }
-    if code == "WISH_NATURE_UNMET":
+    if violation.code in WISH_CATEGORY:
+        category, label = WISH_CATEGORY[violation.code]
+        matching = [a for a in world.activities.values() if a["city"] == logistics.destination and a["category"] == category]
+        allowed = sorted(
+            {
+                option["activity_id"]
+                for day in options.values()
+                for option in day
+                if option["category"] == category and traveler_id in option["allowed_travelers"]
+            }
+        )
+        if not matching:
+            reason = f"אין ב-{place} פעילויות בקטגוריה הזאת בנתונים"
+        elif not allowed:
+            reason = f"פעילויות ה{label} ביעד ({_ids(a['id'] for a in matching)}) לא מותרות ל{who} באף יום בטיול"
+        else:
+            reason = (
+                f"{_ids(allowed)} היו מותרות ל{who}, וסוכן המסלול לא שיבץ אותן; "
+                "לא התקבלה בתוך שלושת הסבבים תוכנית מאומתת שכוללת אותן"
+            )
         return {
-            "traveler_id": "noa",
-            "issue": "נועה ביקשה טבע, ואין לה פעילות טבע בתוכנית",
-            "decision": "התוכנית נשארת בלי פעילות טבע לנועה",
-            "reason": "לא נמצאה בסבבי התיקון תוכנית מאומתת שכוללת פעילות טבע לנועה",
-        }
-    if code == "WISH_NIGHTLIFE_UNMET":
-        return {
-            "traveler_id": "itai",
-            "issue": "איתי ביקש חיי לילה, ואין לו פעילות לילה בתוכנית",
-            "decision": "התוכנית נשארת בלי פעילות לילה לאיתי",
-            "reason": "לא נמצאה בסבבי התיקון תוכנית מאומתת שכוללת פעילות לילה לאיתי",
+            "traveler_id": traveler_id,
+            "issue": f"{who} ביקש/ה {label}, ואין לו/ה פעילות {label} בתוכנית",
+            "decision": f"התוכנית נשארת בלי פעילות {label} ל{who}",
+            "reason": reason,
         }
     return None
+
+
+REASON_ORDER = ("steps", "diet", "arrival", "departure", "personal_budget", "group_budget", "avoidable")
 
 
 def participation_tradeoff(
     traveler_id: str,
     facts: dict[str, Any],
+    misses: list[dict[str, Any]],
+    gaps: list[dict[str, Any]],
     scenario: dict[str, Any],
-    report: ValidationReport,
+    shared_items: int,
 ) -> dict[str, str] | None:
-    """Tradeoff for a traveler with a full day without activity or heavy repetition."""
+    """One tradeoff per traveler for missed shared items and empty full days.
 
-    missing = facts["full_days_without_activity"]
-    repeated = {key: value for key, value in facts["repeated_activities"].items() if value > 2}
-    if not missing and not repeated:
+    Overlaps are not reported: the traveler was in another item at that time.
+    Each reason clause uses fields of the activity or budget it names.
+    """
+
+    relevant = [miss for miss in misses if miss["reason"] in REASON_ORDER]
+    empty_days = facts["full_days_without_activity"]
+    if not relevant and not empty_days:
         return None
     who = name_of(scenario, traveler_id)
+    traveler = next(t for t in scenario["travelers"] if t["id"] == traveler_id)
     issues = []
-    if missing:
-        issues.append(f"ל{who} אין פעילות ב-{', '.join(missing)}")
-    for activity_id, count in repeated.items():
-        issues.append(f"{who} משתתף/ת ב-{activity_id} {count} פעמים")
-    budget = report.computed_budget
-    cap = next(t["personal_budget_ils"] for t in scenario["travelers"] if t["id"] == traveler_id)
-    if cap is not None and budget is not None:
-        reason = f"העלות האישית המאומתת של {who} היא {budget.per_traveler[traveler_id]} ₪ מתוך תקרה של {cap} ₪"
-    elif budget is not None:
-        reason = f"העלות המאומתת של התוכנית היא {budget.total} ₪ מתוך תקציב של {scenario['group_budget_ils']} ₪"
-    else:
-        reason = "זו התוכנית שעברה את כל הבדיקות הקשיחות"
+    if relevant:
+        issues.append(f"{who} לא משתתף/ת ב-{len(relevant)} מתוך {shared_items} הפעילויות המשותפות")
+    if empty_days:
+        issues.append(f"ל{who} אין פעילות ב-{', '.join(empty_days)}")
+
+    clauses = []
+    by_reason: dict[str, list[dict[str, Any]]] = {}
+    for miss in relevant:
+        by_reason.setdefault(miss["reason"], []).append(miss)
+    for reason in REASON_ORDER:
+        items = by_reason.get(reason)
+        if not items:
+            continue
+        if reason == "steps":
+            listed = _ids(f"{m['activity_id']} ({m['steps']} מדרגות)" for m in items)
+            clauses.append(f"ב-{listed} יש יותר מדרגות מהמקסימום של {who}, {traveler['max_steps']} מדרגות")
+        elif reason == "diet":
+            clauses.append(f"{_ids(m['activity_id'] for m in items)} לא מתאימות לתזונה הצמחונית של {who}")
+        elif reason == "arrival":
+            clauses.append(
+                f"{who} מוכן/ה לפעילויות ביום ההגעה רק מ-{items[0]['ready_at']}, "
+                f"ו-{_ids(m['activity_id'] for m in items)} מתחילות קודם"
+            )
+        elif reason == "departure":
+            clauses.append(
+                f"ביום החזרה {who} צריך/ה לצאת ב-{items[0]['must_leave_at']}, "
+                f"ו-{_ids(m['activity_id'] for m in items)} נגמרות מאוחר יותר"
+            )
+        elif reason == "personal_budget":
+            clauses.append(
+                f"העלות האישית המאומתת של {who} היא {items[0]['personal_cost_ils']} ₪ מתוך תקרה של "
+                f"{items[0]['personal_budget_ils']} ₪, והצטרפות ל-{_ids(m['activity_id'] for m in items)} "
+                "הייתה חורגת מהתקרה"
+            )
+        elif reason == "group_budget":
+            clauses.append(
+                f"עלות התוכנית {items[0]['plan_total_ils']} ₪ מתוך תקציב של {items[0]['group_budget_ils']} ₪, "
+                f"והצטרפות של {who} ל-{_ids(m['activity_id'] for m in items)} הייתה חורגת מהתקציב"
+            )
+        else:
+            clauses.append(
+                f"{_ids(m['activity_id'] for m in items)}: בחירת תכנון ולא אילוץ קשיח; "
+                f"{who} היה/תה רשאי/ת להצטרף ויכול/ה לממן כל אחת מהן בנפרד"
+            )
+    for gap in gaps:
+        if gap["options"]:
+            cheapest = gap["options"][0]
+            clauses.append(
+                f"ב-{gap['date']}: בחירת תכנון; פעילות מותרת וזולה ל{who} באותו יום היא "
+                f"{cheapest['activity_id']} ב-{cheapest['price_pp']} ₪"
+            )
+        else:
+            clauses.append(f"ב-{gap['date']} אין פעילות מותרת ל{who} שמתאימה ליתרת התקציב שלו/ה")
     return {
         "traveler_id": traveler_id,
         "issue": "; ".join(issues),
         "decision": f"{who} משתתף/ת ב-{facts['activities']} פעילויות בתוכנית המאושרת",
-        "reason": reason,
+        "reason": "; ".join(clauses),
     }
+
+
+def strip_summary(impact: dict[str, list[str]], scenario: dict[str, Any]) -> str:
+    removed = sum(len(items) for items in impact.values())
+    per_traveler = ", ".join(f"{name_of(scenario, t)}: {len(items)}" for t, items in impact.items())
+    return (
+        f"תיקון בהסרה בלבד של מה שהמנוע סימן, בסבב חדש: הוסרו {removed} השתתפויות "
+        f"({per_traveler}); התוכנית נבדקת מחדש במלואה"
+    )
 
 
 def relaxation_tradeoffs(
@@ -331,7 +430,10 @@ def relaxation_tradeoffs(
                         "traveler_id": "noa",
                         "issue": f"החלופה עולה {report.computed_budget.total} ₪, מעל תקציב הקבוצה של {scenario['group_budget_ils']} ₪",
                         "decision": "החלופה דורשת אישור לחריגה מהתקציב",
-                        "reason": f"{city(world, option.destination)} היא היעד הזה, והחבילה הזולה בו עולה יותר מהתקציב",
+                        "reason": (
+                            f"החבילה הזולה ביותר ב-{city(world, option.destination)} שעומדת בכל שאר האילוצים, "
+                            f"בלי אף פעילות, עולה {option.search.witness_total} ₪, כבר מעל התקציב"
+                        ),
                     },
                 )
             )
@@ -368,7 +470,14 @@ def relaxation_tradeoffs(
             for blocker in blockers
             if traveler_id in blocker.traveler_ids
         ]
-        reason = cause[0] if cause else "כדי שהחבילה תעמוד בשאר האילוצים"
+        if cause:
+            reason = cause[0]
+        else:
+            reason = (
+                f"בלי {name_of(scenario, traveler_id)} החבילה הזולה המאומתת ב-{city(world, option.destination)} "
+                f"עולה {option.search.witness_total} ₪; זו הצעה לבחירת מי שנשאר בבית, ולא חסם שקשור "
+                f"ל{name_of(scenario, traveler_id)} עצמו/ה"
+            )
         entries.append(
             (
                 f"EXCLUDED_{traveler_id.upper()}",

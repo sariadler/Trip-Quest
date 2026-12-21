@@ -15,7 +15,7 @@ from orchestrator_mocks import (
     brief,
     decision,
     greedy_itinerary,
-    narrative,
+    human_question,
     review,
 )
 from trip_quest.agent_runtime import REPO_ROOT
@@ -111,7 +111,6 @@ def happy_script(sid="s2", destination="ETH", **overrides):
         "ItineraryProposal": [greedy_itinerary()],
         "TravelerReview": [review()],
         "RevisionDecision": [decision("approve")],
-        "FinalNarrative": [narrative()],
     }
     script.update(overrides)
     return script
@@ -133,7 +132,7 @@ def test_feasible_run_produces_official_plan_and_trace(tmp_path):
     assert result["outcome"] == "feasible"
     assert client.titles() == [
         "PlanningBrief", "LogisticsProposal", "ItineraryProposal",
-        "TravelerReview", "RevisionDecision", "FinalNarrative",
+        "TravelerReview", "RevisionDecision",
     ]
     assert_official(result)
     plan = result["trip_plan"]
@@ -214,7 +213,7 @@ def test_round_limit_stops_after_three_rounds_without_a_verified_candidate():
     broken = {"destination": "ETH"}
     client = ScriptedClient(happy_script(
         ItineraryProposal=[broken, broken, broken],
-        TravelerReview=[], RevisionDecision=[], FinalNarrative=[],
+        TravelerReview=[], RevisionDecision=[],
     ))
     result = run_workflow("s2", client, world=WORLD)
 
@@ -226,7 +225,7 @@ def test_round_limit_stops_after_three_rounds_without_a_verified_candidate():
     assert result["trip_plan"] is None and result["trace"] is None
 
 
-def test_last_round_offers_no_further_revision():
+def test_last_round_allows_no_correction_and_escalates_without_verified_candidate():
     client = ScriptedClient(happy_script(
         ItineraryProposal=[
             inject(greedy_itinerary(), add_closed_activity),
@@ -239,17 +238,18 @@ def test_last_round_offers_no_further_revision():
     result = run_workflow("s2", client, world=WORLD)
 
     third = [d for d in result["decisions"] if d["decision_type"] == "revision_decision" and d["round"] == 3]
-    assert third and all("revise_itinerary" not in d["allowed"] and "revise_logistics" not in d["allowed"] for d in third)
-    assert max(e["round"] for e in result["trace"]) == 3
-    assert result["outcome"] == "feasible"
-    assert_official(result)
+    assert [d["allowed"] for d in third] == [["escalate"]]
+    assert max(e["round"] for e in result["run_log"]) == 3
+    assert not any("strip" in str(e.get("summary", "")) for e in result["run_log"] if e["round"] == 3)
+    assert result["outcome"] == "unresolved"
+    assert result["trip_plan"] is None
 
 
-def test_repeated_identical_proposal_offers_remove_only_repair():
+def test_repeated_identical_proposal_strip_opens_a_new_traced_round():
     bad = inject(greedy_itinerary(), add_closed_activity)
     client = ScriptedClient(happy_script(
         ItineraryProposal=[bad, bad],
-        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+        RevisionDecision=[decision("revise_itinerary")],
         TravelerReview=[review()],
     ))
     result = run_workflow("s2", client, world=WORLD)
@@ -257,6 +257,15 @@ def test_repeated_identical_proposal_offers_remove_only_repair():
     round_two = [d for d in result["decisions"] if d["decision_type"] == "revision_decision" and d["round"] == 2]
     assert round_two[0]["allowed"] == ["strip_flagged_items"]
     assert round_two[0]["decided_by"] == "python_rule"
+    assert round_two[0]["removed_participations"]
+    strip_events = [e for e in result["trace"] if e["agent"] == "travel_agent" and e["action"] == "revise" and e["round"] == 3]
+    assert len(strip_events) == 1 and "הוסרו" in strip_events[0]["summary"]
+    round_three = [e for e in result["run_log"] if e["round"] == 3]
+    assert any(e["kind"] == "engine_check" for e in round_three)
+    assert ("traveler_advocate", "approve") in [(e["agent"], e["action"]) for e in round_three]
+    final = [d for d in result["decisions"] if d["decision_type"] == "revision_decision"][-1]
+    assert final["round"] == 3 and final["allowed"] == ["approve"]
+    assert max(e["round"] for e in result["trace"]) == 3
     assert result["outcome"] == "feasible"
     assert_official(result)
 
@@ -355,7 +364,7 @@ def test_supported_advocate_veto_blocks_approval():
 # --------------------------------------------------------------------------
 
 
-def s4_script(keys, question=None, tradeoffs=None):
+def s4_script(keys, question=None):
     screening = screen_scenario(load_scenario("s4"), world=WORLD)
     options = {item.key: item for item in screening.relaxed_options}
     return {
@@ -364,19 +373,20 @@ def s4_script(keys, question=None, tradeoffs=None):
         "ItineraryProposal": [greedy_itinerary() for _ in keys],
         "TravelerReview": [review() for _ in keys],
         "RevisionDecision": [decision("approve") for _ in keys],
-        "FinalNarrative": [narrative(question=question, tradeoffs=tradeoffs)],
+        "HumanQuestion": [human_question(question)],
     }
 
 
 def test_infeasible_scenario_escalates_with_validated_alternatives():
     keys = ["ETH:abroad_only", "ATH:passport"]
-    client = ScriptedClient(s4_script(keys, question="נועה, איזו חלופה את מעדיפה?"))
+    question = "נועה, מה עדיף לך: אילת בארץ, או אתונה בלי כלל תוקף הדרכון?"
+    client = ScriptedClient(s4_script(keys, question=question))
     result = run_workflow("s4", client, world=WORLD)
 
     assert result["outcome"] == "infeasible"
     plan = result["trip_plan"]
     assert [alt["relaxes"] for alt in plan["alternatives"]] == [["abroad_only"], ["passport"]]
-    assert plan["question_for_human"] == "נועה, איזו חלופה את מעדיפה?"
+    assert plan["question_for_human"] == question
     assert plan["violated_constraints"] and all(any("\u0590" <= ch <= "\u05ff" for ch in line) for line in plan["violated_constraints"])
     assert result["trace"][-1]["action"] == "escalate"
     assert "PlanningBrief" not in client.titles()
@@ -400,20 +410,23 @@ def test_relaxation_is_isolated_per_alternative():
         assert own.passed and not unrestricted.passed
 
 
-def test_ungrounded_model_text_falls_back_to_verified_text():
+@pytest.mark.parametrize("question", [
+    "נועה, אילת או אתונה, ויש 12345 אפשרויות?",
+    "נועה, איזו חלופה את מעדיפה?",
+])
+def test_question_with_digits_or_missing_destination_falls_back(question):
     keys = ["ETH:abroad_only", "ATH:passport"]
-    invented = {"ETH:abroad_only": [{"traveler_id": "noa", "issue": "אילת עולה 99999 ₪", "decision": "בסדר",
-                                     "reason": "זול", "covers": ["RELAXED_ABROAD_ONLY"]}]}
-    client = ScriptedClient(s4_script(keys, question="נועה, יש 12345 אפשרויות?", tradeoffs=invented))
+    client = ScriptedClient(s4_script(keys, question=question))
     result = run_workflow("s4", client, world=WORLD)
 
     plan = result["trip_plan"]
-    assert "12345" not in plan["question_for_human"]
-    assert all("99999" not in t["issue"] for alt in plan["alternatives"] for t in alt["tradeoffs"])
+    assert plan["question_for_human"] != question
+    assert "אילת" in plan["question_for_human"] and "אתונה" in plan["question_for_human"]
     eth = plan["alternatives"][0]
     assert any("בארץ" in t["issue"] for t in eth["tradeoffs"])
-    narrative_decision = [d for d in result["decisions"] if d["decision_type"] == "final_narrative"][0]
-    assert narrative_decision["rejected_text"]
+    final = [d for d in result["decisions"] if d["decision_type"] == "final_assembly"][0]
+    assert final["decided_by"] == "python_fallback" and final["question_rejections"]
+    assert_official(result)
 
 
 def test_excluded_traveler_is_explained_in_everyone_travels_alternative():
@@ -443,10 +456,11 @@ def test_participation_gap_gets_a_grounded_tradeoff():
     ))
     result = run_workflow("s2", client, world=WORLD)
 
-    narrative_context = [c for c in client.calls if c["title"] == "FinalNarrative"][0]["context"]
-    assert "PARTICIPATION_RAN" in narrative_context["plans"][0]["observations_to_cover"]
+    final = [d for d in result["decisions"] if d["decision_type"] == "final_assembly"][0]
+    assert "PARTICIPATION_RAN" in final["tradeoff_codes"]["main"]
     ran = [t for t in result["trip_plan"]["tradeoffs"] if t["traveler_id"] == "ran"]
     assert ran and S2_DATES[1] in ran[0]["issue"]
+    assert "HumanQuestion" not in client.titles()
     assert_official(result)
 
 

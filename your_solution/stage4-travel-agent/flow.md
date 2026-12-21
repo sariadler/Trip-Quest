@@ -12,7 +12,7 @@ flowchart TD
     BRIEF --> DISPATCH
     SELECT --> DISPATCH
     DISPATCH{dispatch<br/>next active track?} -->|yes| LOG[logistics_agent<br/>Logistics Agent]
-    DISPATCH -->|no| FIN[finalize<br/>authoritative plan + grounded text]
+    DISPATCH -->|no| FIN[finalize<br/>re-validate, deterministic tradeoffs,<br/>question for Noa if infeasible]
     LOG --> LCHK[logistics_check<br/>engine]
     LCHK -->|passed, no itinerary| ITIN[itinerary_agent<br/>Itinerary Agent]
     LCHK -->|passed, itinerary kept| PCHK
@@ -24,7 +24,7 @@ flowchart TD
     DECIDE -->|approve / revert / escalate track| DISPATCH
     DECIDE -->|revise_logistics: round + 1| LOG
     DECIDE -->|revise_itinerary: round + 1| ITIN
-    DECIDE -->|strip_flagged_items: same round| PCHK
+    DECIDE -->|strip_flagged_items: round + 1| PCHK
     FIN --> OUT{Outcome}
     OUT -->|feasible| P[trip_plan feasible + trace]
     OUT -->|infeasible| H[trip_plan infeasible:<br/>violated_constraints, 2+ alternatives,<br/>question for Noa + escalate]
@@ -34,9 +34,11 @@ flowchart TD
 ## Round counting
 ```mermaid
 flowchart LR
-    R1[Round 1<br/>propose, check, review] -->|revise| R2[Round 2<br/>correction]
-    R2 -->|revise| R3[Round 3<br/>last correction]
+    R1[Round 1<br/>propose, check, review] -->|revise or strip| R2[Round 2<br/>correction, check, review]
+    R2 -->|revise or strip| R3[Round 3<br/>last correction, check, review]
     R3 --> E{Verified candidate?}
-    E -->|yes| A[approve or revert]
+    E -->|yes| A[approve, or revert to a<br/>better earlier one]
     E -->|no| X[escalate]
 ```
+
+Every arrow between rounds is a material change. In round 3 the only exits are approve, revert or escalate; there is no correction after the loop.

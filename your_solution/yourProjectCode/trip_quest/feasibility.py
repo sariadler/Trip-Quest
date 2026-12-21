@@ -300,6 +300,7 @@ def _room_options(
     hotels: list[dict],
     travelers: dict[str, dict],
     capped: list[str],
+    quiet_for: frozenset[str] = frozenset(),
 ) -> list[Point]:
     points: list[Point] = []
     for hotel in hotels:
@@ -308,6 +309,8 @@ def _room_options(
             and hotel["steps"] > travelers[traveler_id]["max_steps"]
             for traveler_id in group
         ):
+            continue
+        if not hotel.get("quiet") and any(traveler_id in quiet_for for traveler_id in group):
             continue
         for room_type, capacity in world.rules["room_types"].items():
             price = hotel["room_price_per_night"].get(room_type)
@@ -327,6 +330,7 @@ def _night_front(
     hotels: list[dict],
     travelers: dict[str, dict],
     capped: list[str],
+    quiet_for: frozenset[str] = frozenset(),
 ) -> tuple[list[Point], int]:
     zero: Point = (tuple(Fraction(0) for _ in range(len(capped) + 1)), ())
     candidates: list[Point] = []
@@ -336,7 +340,7 @@ def _night_front(
         front = [zero]
         for group in partition:
             if group not in option_cache:
-                option_cache[group] = _room_options(world, group, hotels, travelers, capped)
+                option_cache[group] = _room_options(world, group, hotels, travelers, capped, quiet_for)
             options = option_cache[group]
             examined += len(front) * len(options)
             front = _minkowski(front, options)
@@ -412,8 +416,13 @@ def search_destination(
     traveler_ids: Sequence[str] | None = None,
     relax: Iterable[str] | None = None,
     world: World | None = None,
+    quiet_for: Iterable[str] = (),
 ) -> PackageSearch:
-    """Exhaustively decide whether a valid logistics package exists."""
+    """Exhaustively decide whether a valid logistics package exists.
+
+    ``quiet_for`` restricts the named travelers to quiet hotels. It is a
+    preference filter used only for reference packages, never for verdicts.
+    """
 
     world = world or load_world()
     relax_list = normalize_relaxations(relax)
@@ -446,7 +455,15 @@ def search_destination(
         for traveler_id in active
         if travelers[traveler_id].get("personal_budget_ils") is not None
     ]
-    night, examined = _night_front(world, active, hotels, travelers, capped)
+    night, examined = _night_front(world, active, hotels, travelers, capped, frozenset(quiet_for))
+    if not night:
+        return PackageSearch(
+            destination=destination,
+            traveler_ids=tuple(active),
+            relax=tuple(relax_list),
+            exists=False,
+            blockers=[Blocker("NO_LODGING_OPTION", destination, tuple(sorted(quiet_for)))],
+        )
     stay = [(tuple(Fraction(0) for _ in range(len(capped) + 1)), ())]
     for _ in trip_nights(scenario):
         stay = _minkowski(stay, [(vector, (payload,)) for vector, payload in night])
@@ -548,6 +565,63 @@ def search_destination(
     result.witness_total = report.computed_budget.total
     result.witness_per_traveler = dict(report.computed_budget.per_traveler)
     return result
+
+
+QUIET_WISH = "שקט"
+
+
+def reference_packages(
+    scenario: dict[str, Any],
+    destination: str,
+    *,
+    traveler_ids: Sequence[str],
+    relax: Iterable[str] = (),
+    world: World | None = None,
+) -> list[dict[str, Any]]:
+    """Verified packages that show what cheaper or wish-aware lodging costs.
+
+    Each package passed the validation engine. Remaining budgets are what is
+    left for activities after that package.
+    """
+
+    world = world or load_world()
+    relax = tuple(relax)
+    travelers = {item["id"]: item for item in scenario["travelers"]}
+    variants = [("cheapest_valid_package", ())]
+    quiet = tuple(t for t in traveler_ids if QUIET_WISH in travelers[t].get("wishes", []))
+    if quiet:
+        variants.append((f"cheapest_valid_package_with_quiet_hotel_for_{'_'.join(quiet)}", quiet))
+    packages: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for label, quiet_for in variants:
+        search = search_destination(
+            scenario, destination, traveler_ids=traveler_ids, relax=relax, world=world, quiet_for=quiet_for
+        )
+        if not search.exists:
+            continue
+        encoded = search.witness.model_dump_json()
+        if encoded in seen:
+            continue
+        seen.add(encoded)
+        budget_relaxed = "budget" in relax
+        packages.append(
+            {
+                "label": label,
+                "logistics_total_ils": search.witness_total,
+                "logistics_per_traveler_ils": search.witness_per_traveler,
+                "left_for_activities_group_ils": None if budget_relaxed
+                else scenario["group_budget_ils"] - search.witness_total,
+                "left_for_activities_personal_ils": {
+                    t: travelers[t]["personal_budget_ils"] - search.witness_per_traveler[t]
+                    for t in traveler_ids
+                    if travelers[t].get("personal_budget_ils") is not None and not budget_relaxed
+                },
+                "package": search.witness.model_dump(
+                    include={"destination", "traveler_ids", "transport", "lodging", "documents"}
+                ),
+            }
+        )
+    return packages
 
 
 def _relaxation_sets() -> list[tuple[str, ...]]:

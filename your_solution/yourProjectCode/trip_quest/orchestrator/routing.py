@@ -81,8 +81,8 @@ ACTION_DESCRIPTIONS = {
     "approve": "Approve the verified candidate as this track's plan.",
     "revise_itinerary": "Send named dates back to the Itinerary Agent. Other dates are preserved.",
     "revise_logistics": "Send named logistics fields back to the Logistics Agent. The itinerary is kept and revalidated when possible.",
-    "strip_flagged_items": "Orchestrator repair without a specialist call: remove only the items or participants the engine flagged, then revalidate.",
-    "revert_to_verified": "Discard the current candidate and approve the last candidate that passed every hard check.",
+    "strip_flagged_items": "Orchestrator correction without a specialist call: remove only the items or participants the engine flagged (see strip_preview). It opens the next round, where the result is revalidated and reviewed.",
+    "revert_to_verified": "Discard the current candidate and approve the best earlier candidate that passed every hard check (see best_verified_candidate).",
     "escalate": "Stop this track as unresolved. No plan is approved for it.",
 }
 
@@ -383,12 +383,31 @@ def repeated_failure(track: Any) -> bool:
     return len(sigs) >= 2 and bool(sigs[-1]) and sigs[-1] == sigs[-2]
 
 
+def budget_failure_repeated(track: Any) -> bool:
+    """True when the last two checks both failed on a budget rule."""
+
+    sigs = track.blocking_signatures
+    return len(sigs) >= 2 and all(
+        any(entry[0] in BUDGET_CODES for entry in sig) for sig in sigs[-2:]
+    )
+
+
 def allowed_actions(
     track: Any,
     *,
     max_rounds: int,
     strip_available: bool,
+    cheaper_logistics: bool = False,
+    best_is_better: bool = False,
 ) -> list[str]:
+    """Legal next actions. Every material change consumes a round.
+
+    Round 1 is the first proposal; rounds 2 and 3 are corrections. In the last
+    round only approve, revert_to_verified, or escalate remain. The remove-only
+    strip is a correction like any other: it opens the next round, and the
+    stripped candidate is fully revalidated and reviewed in that round.
+    """
+
     report = track.plan_report
     rounds_left = track.round < max_rounds
     candidate_ok = (
@@ -402,6 +421,8 @@ def allowed_actions(
         actions = ["approve"]
         if rounds_left:
             actions += ["revise_itinerary", "revise_logistics"]
+        if best_is_better and track.best_verified is not None:
+            actions.append("revert_to_verified")
         return actions
 
     actions: list[str] = []
@@ -416,16 +437,17 @@ def allowed_actions(
         owners = owners or {"logistics"}
 
     repeated = repeated_failure(track)
+    reopen_logistics = "budget" in owners and cheaper_logistics and budget_failure_repeated(track)
     if rounds_left:
         if "logistics" in owners:
             actions.append("revise_logistics")
         else:
-            if not (repeated and strip_available):
+            if not (repeated and strip_available) and not reopen_logistics:
                 actions.append("revise_itinerary")
             if "budget" in owners:
                 actions.append("revise_logistics")
-    if strip_available and track.strip_round != track.round:
-        actions.append("strip_flagged_items")
+        if strip_available:
+            actions.append("strip_flagged_items")
     if track.best_verified is not None:
         actions.append("revert_to_verified")
     if not actions:

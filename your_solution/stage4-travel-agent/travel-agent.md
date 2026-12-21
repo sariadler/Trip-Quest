@@ -17,13 +17,16 @@ The Travel Agent runs the whole planning workflow: it decides feasibility from v
 |---|---|---|
 | Feasibility screening | Exhaustive logistics search per destination, minimal relaxations | Python |
 | Validation engine | Every hard check, every cost, remaining budgets, schedule windows | Python |
-| Remove-only repair (`strip_flagged_items`) | Delete only items or participants the engine flagged, then revalidate | Python, chosen by the orchestrator |
+| Reference packages | Verified cheapest package, and cheapest package with a quiet hotel for travelers who wish for quiet, with what each leaves for activities | Python (`feasibility.reference_packages`) |
+| Participation review | Who misses which shared item and why (steps, diet, arrival, departure, overlap, personal cap, group budget, or a planning choice); affordable options for empty full days; quality key | Python (`orchestrator/quality.py`) |
+| Remove-only correction (`strip_flagged_items`) | Delete only items or participants the engine flagged. Opens the next round, then full revalidation and Advocate review | Python, chosen by the orchestrator |
 | Specialist gateway | The only channel to Logistics, Itinerary and Traveler Advocate | Python |
-| Gemini decisions | Planning brief, revision decision, alternative selection, final narrative | Gemini, inside schemas narrowed by Python |
+| Gemini decisions | Planning brief, revision decision, alternative selection, question for Noa | Gemini, inside schemas narrowed by Python |
 
 ## Guardrails
 - Never approves a candidate with a blocking violation; never overrides the engine.
-- Never invents IDs, prices, dates, times or rules. Model-written Hebrew text is used only if every number, date and time in it appears in the verified fact sheet and every ID exists in the package.
+- Never invents IDs, prices, dates, times or rules. Tradeoffs are deterministic templates that read every number from the exact field they describe (a hotel's price, an activity's steps, a traveler's verified cost and cap), so a number cannot be attached to the wrong traveler, item or category. The only model-written output text is the question for Noa; it may not contain digits, must name every alternative's destination, and otherwise falls back to a template.
+- No hidden repairs. Every change to a candidate (specialist revision or orchestrator removal) opens a new round, is traced with its traveler impact, and is fully revalidated. Nothing changes a plan after the loop; final assembly only re-validates and formats.
 - Never approves a relaxed alternative as the main plan. The main plan must pass with no relaxation (`unrestricted_passed`).
 - Never treats a failed AI proposal as proof of infeasibility. Infeasibility comes only from the exhaustive screening.
 - Never writes official outputs after a technical failure or an unresolved negotiation.
@@ -32,17 +35,19 @@ The Travel Agent runs the whole planning workflow: it decides feasibility from v
 ## Order of work and dependencies
 1. **Screen feasibility (Python).** Exhaustive search over the supplied logistics. Activities are optional and non-negative, so a valid plan exists if and only if a valid logistics package exists.
 2. **Feasible:** Gemini writes a planning brief (destinations to consider, priorities, guidance). **Infeasible:** Gemini selects 2–3 of the minimal relaxed options Python found; each becomes its own track.
-3. **Logistics first**, because the itinerary depends on arrival and departure times, the hotel and the remaining budget. The engine validates and locks the logistics.
-4. **Itinerary second**, on locked logistics, with per-date schedulable options, explicit start windows and verified remaining budgets.
+3. **Logistics first**, because the itinerary depends on arrival and departure times, the hotel and the remaining budget. The Logistics Agent sees verified reference packages and each traveler's lodging share per hotel, so it knows what a costlier choice takes away from activities. The engine validates and locks the logistics.
+4. **Itinerary second**, on locked logistics, with per-date schedulable options, explicit start windows, verified remaining budgets and non-binding participation goals (shared items, something on each full day, variety, cheap options for capped travelers).
 5. **Engine check of the full plan**, then **Traveler Advocate** review on a passing candidate or on one with personal violations.
-6. **Orchestrator decision** (approve, targeted revision, remove-only repair, revert, escalate).
-7. **Final assembly** with authoritative numbers from the engine and grounded Hebrew text.
+6. **Orchestrator decision** (approve, targeted revision, remove-only correction, revert, escalate).
+7. **Final assembly**: re-validation of the approved candidate, authoritative numbers from the engine, deterministic Hebrew tradeoffs, and (infeasible only) the question for Noa.
 
 ## How it handles vetoes
 - An engine-backed rejection is recorded as a `travel_agent` `veto`. An Advocate veto counts only when the engine has a matching blocking personal violation; an unsupported veto is rejected and noted, and the rest of the review is kept.
 - All blocking violations of a round are aggregated and routed together: itinerary-owned violations go to the Itinerary Agent with only the affected dates open (other dates are restored exactly), logistics-owned violations go to the Logistics Agent with only the affected fields open.
-- Every material change is revalidated. Repeated identical proposals or identical violation sets are detected; a repeated revision is then replaced by the remove-only repair when available.
-- Round 1 is the initial proposal and review; rounds 2 and 3 are corrections. Python enforces the limit of 3 per track. After round 3 the orchestrator approves a verified candidate, reverts to the last verified one, or escalates. Infrastructure retries (inside one generation) are separate from rounds.
+- Every material change is revalidated. Repeated identical proposals or identical violation sets are detected; a repeated revision is then replaced by the remove-only correction when available.
+- When budget violations repeat in two consecutive checks and a cheaper verified logistics package exists, the orchestrator stops offering another itinerary cut and offers reopening logistics instead (the itinerary is kept and revalidated against the new logistics). On a first budget failure, or when exclusions are caused by budgets, both owners stay available and the decision context shows the cost comparison.
+- Round 1 is the initial proposal and review; rounds 2 and 3 are corrections. Python enforces the limit of 3 per track, and every correction, including the orchestrator's own remove-only correction, opens the next round. In round 3 only `approve` (a verified candidate), `revert_to_verified` (the best earlier verified candidate) or `escalate` remain. Infrastructure retries (inside one generation) are separate from rounds.
+- The best verified candidate is kept by a transparent quality key (fewer travelers without activity, fewer traveler-days without activity, fewer avoidable misses of shared items, then more activities for the least served traveler, more distinct activities, more shared items). A later verified candidate that ranks lower does not replace it, and `revert_to_verified` is offered for it.
 
 ## How the agents communicate
 Agents never talk to each other. The orchestrator sends each specialist a filtered context built for that call, receives its structured answer, and checks it. Every specialist message and every orchestrator action appears in `trace_<sid>.json` with the five official fields; engine checks, decisions and model-call records go to the extended run log.
@@ -54,13 +59,14 @@ Agents never talk to each other. The orchestrator sends each specialist a filter
 | Which feasible destinations to brief | Chooses (from feasible only) | Narrows the schema, falls back to all |
 | Which relaxed alternatives to offer | Chooses 2–3 | Supplies minimal options, fills to 2 |
 | Next action after a check | Chooses among legal actions | Computes legal actions, round limit, required dates and fields |
-| Tradeoff and question wording | Writes Hebrew text | Grounding check, deterministic fallback per uncovered observation |
+| Tradeoffs | – | Deterministic templates from verified fields |
+| Question for Noa (infeasible only) | Writes the Hebrew question | Checks: Hebrew, one question mark, no digits, every alternative's destination named; else template |
 | Costs, IDs, schedules, vetoes | – | Engine only |
 
 Native function calling was evaluated for revision actions. It needs a multi-turn tool loop for one choice that a schema-constrained object expresses in one generation, and its safety would still rest on Python checks, so the orchestrator uses an allowed-action menu inside a structured response.
 
 ## Isolated tests
-The Stage 3 folders cover the three specialists. The orchestrator is defined here, and its isolated tests run offline with scripted model answers and the real datasets: `your_solution/yourProjectCode/tests/test_orchestrator.py` and `tests/test_feasibility.py`.
+The Stage 3 README asks for a folder per agent (`agent.md`, `test_input.json`, `test_output.json`) under `stage3-agents/`. The root README defines the Travel Agent as the Stage 4 deliverable ("the main agent that manages the team": `travel-agent.md`, a flow diagram and `rules.md`), and the three Stage 3 folders are the specialists from the Stage 2 design. Adding a fourth folder under `stage3-agents/` would present it as a specialist and change the Stage 3 record after the fact, so the decision is to keep its isolated tests with the Stage 4 code. They run offline with scripted model answers, the real datasets, the real engine and the unchanged official validator: `your_solution/yourProjectCode/tests/test_orchestrator.py`, `tests/test_orchestrator_quality.py` and `tests/test_feasibility.py`.
 
 ## Live runs (s2 only, model `gemini-3.5-flash-lite`)
 Evidence for each run is in `evidence/runN/s2/` (run log, decisions, every Gemini call with prompt, raw response, attempts and tokens).
@@ -92,14 +98,16 @@ The context names the decision type. Follow the section for that type.
 planning_brief:
 - destinations_to_consider: choose from allowed_destinations. Keep every allowed destination unless the facts show one is clearly worse for this group (for example, too little budget left for activities, or no option for a step-limited traveler). Never choose fewer if that removes the only cheap option.
 - priorities: up to six short English priorities for this scenario, based on the travelers, budgets and wishes.
-- logistics_guidance: concrete guidance for the Logistics Agent (cost level that leaves room for activities, quiet hotel for Noa when one exists, step limits).
-- itinerary_guidance: concrete guidance for the Itinerary Agent (every traveler has activities on every full day, variety instead of repeating one activity, nature for Noa and nightlife for Itai when schedulable, vegetarian food rules, staying inside the spend limits).
+- logistics_guidance: concrete guidance for the Logistics Agent (a cost level that leaves room for activities for every traveler, especially travelers with a personal cap; a quiet hotel only for the travelers who wish for quiet, when one exists; step limits).
+- itinerary_guidance: concrete guidance for the Itinerary Agent (shared group experiences, every traveler has something on every full day, nobody left out of an item they may join and afford, variety instead of repeated meals, nature for Noa and nightlife for Itai when schedulable, vegetarian food rules, cheap or free options for capped travelers, staying inside the spend limits).
 - rationale: one or two sentences.
 
 revision_decision:
-- allowed_actions lists what you may choose. rounds_left_after_this tells how many correction rounds remain.
-- With blocking violations: send them to their owner. Choose revise_itinerary for itinerary-owned violations and revise_logistics for logistics-owned ones. For budget violations, compare logistics_cost_vs_cheapest_valid_package: if the current logistics leaves a capped traveler or the group little room and a cheaper valid package exists, choose revise_logistics with lodging or transport; otherwise choose revise_itinerary to cut paid participations. Choose strip_flagged_items when strip_preview shows a small change that keeps a good plan, when the same violations repeat, or when no correction round is left. Choose revert_to_verified when an earlier verified candidate is better than continuing. Choose escalate only when nothing else is allowed or sensible.
-- Without blocking violations: approve unless one more round is clearly worth it, for example a traveler with no activity on a full day, an unmet wish that schedulable_options_by_date can satisfy, or heavy repetition. A revision can introduce new violations, so do not revise for small gains.
+- allowed_actions lists what you may choose. rounds_left_after_this tells how many correction rounds remain. Every correction, including strip_flagged_items, uses one round; in the last round only approve, revert_to_verified or escalate are offered.
+- With blocking violations: send them to their owner. Choose revise_itinerary for itinerary-owned violations and revise_logistics for logistics-owned ones. For budget violations, compare logistics_cost_vs_cheapest_valid_package: if the current logistics leaves a capped traveler or the group little room and a cheaper valid package exists, choose revise_logistics with lodging or transport; otherwise choose revise_itinerary to cut paid participations. Choose strip_flagged_items when strip_preview shows a small change that keeps a good plan, or when the same violations repeat; it is checked and reviewed in the next round. Choose escalate only when nothing else is allowed or sensible.
+- Participation: participation.missed_shared_items gives, per traveler, the shared items they miss and why. Reasons steps, diet, arrival, departure and overlap are hard limits. personal_budget and group_budget mean money is the cause: when a cheaper valid logistics package exists, prefer revise_logistics over cutting more activities. avoidable means the traveler could join and afford it: that is a planning choice worth fixing. affordable_options_for_days_without_activity lists cheap allowed options for a traveler's empty full day.
+- Without blocking violations: approve unless one more round is clearly worth it, for example a traveler with no activity on a full day while affordable options exist, several avoidable missed shared items, a traveler who is repeatedly left out, an unmet wish that schedulable_options_by_date can satisfy, or budget-caused exclusions that cheaper logistics would fix. A revision can introduce new violations, so do not revise for small gains, and never in the last round.
+- best_verified_candidate, when present, is an earlier verified candidate with its quality counts. Compare it with candidate_quality (lower key is better). Choose revert_to_verified when it is offered and the earlier candidate is better for the travelers.
 - itinerary_dates: the dates the Itinerary Agent may change. Python adds the dates of every violation automatically. For an improvement, name only the dates where the change happens.
 - logistics_fields: the fields the Logistics Agent may change.
 - adopted_recommendations: indexes of Advocate recommendations to pass on. Adopt only recommendations that are consistent with the engine facts.
@@ -111,8 +119,8 @@ alternative_selection:
 - Prefer options that keep everyone traveling, options whose relaxation targets the real cause (exclusion_matches_blocker true), fewer relaxations, and a real choice for Noa across different relaxation types or destinations. Use cost as a secondary signal. Avoid several options that only differ by which traveler stays home, unless nothing else exists.
 - rationale: one or two sentences.
 
-final_narrative:
-- For each plan in plans, write tradeoffs in simple Hebrew: traveler_id, issue, decision, reason, and covers (the observation codes from observations_to_cover that the entry explains). Cover every code at least once; observations_to_cover includes unmet wishes, participation gaps, relaxations and excluded travelers. Keep each field to one short sentence.
-- Use only facts from that plan's fact sheet. Every number, date and time you write must appear in it. advocate_tradeoff_suggestions_unverified are ideas only; do not copy their numbers unless the fact sheet has the same number.
-- If question_required is true, question_for_human is one clear Hebrew question to Noa that ends with a single question mark and names each alternative by destination and the constraint it relaxes. Otherwise set it to null.
+human_question:
+- Only for an infeasible scenario. question_for_human is one clear, simple Hebrew question to Noa that asks which alternative to choose. Name every alternative by its destination_name_he and say in plain words which constraint it relaxes (relaxation_meaning_he); if a traveler stays home, say who.
+- No digits at all: no prices, dates or counts. The verified figures are already in the alternatives. Exactly one question mark, at the end. At most 400 characters.
+- rationale: one sentence.
 <!-- END_ORCHESTRATOR_PROMPT -->

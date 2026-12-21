@@ -69,8 +69,9 @@ def greedy_itinerary(
     def build(context: dict[str, Any]) -> dict[str, Any]:
         options = context["schedulable_options_by_date"]
         limits = context["spend_limits"]
-        personal = dict(limits["remaining_personal_budget_ils"] or {})
-        group = limits["remaining_group_budget_ils"]
+        relaxed = limits["rule"].startswith("Budget is relaxed")
+        personal = {} if relaxed else dict(limits["remaining_personal_budget_ils"] or {})
+        group = None if relaxed else limits["remaining_group_budget_ils"]
         previous = {day["date"]: day for day in (context.get("previous_itinerary") or {}).get("days", [])}
         open_dates = context.get("dates_to_change")
         days = []
@@ -145,14 +146,10 @@ def brief(destinations: list[str] | None = None):
     return build
 
 
-def narrative(question: str | None = None, tradeoffs: dict[str, list[dict]] | None = None):
+def human_question(question: str | None = None):
     def build(context: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "plans": [
-                {"plan_key": plan["plan_key"], "tradeoffs": (tradeoffs or {}).get(plan["plan_key"], [])}
-                for plan in context["plans"]
-            ],
-            "question_for_human": question,
-        }
+        names = [alt["destination_name_he"] for alt in context["alternatives"]]
+        text = question or "נועה, איזו חלופה את מעדיפה: " + " או ".join(names) + "?"
+        return {"question_for_human": text, "rationale": "scripted question"}
 
     return build

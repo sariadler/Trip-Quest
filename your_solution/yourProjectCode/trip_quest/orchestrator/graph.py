@@ -25,16 +25,17 @@ from trip_quest.contracts import RevisionRequest
 from trip_quest.costs import trip_dates
 from trip_quest.data_access import World
 from trip_quest.engine import validate_logistics, validate_plan
-from trip_quest.feasibility import screen_scenario
+from trip_quest.feasibility import reference_packages, screen_scenario
 from trip_quest.orchestrator import hebrew
 from trip_quest.orchestrator.contexts import (
     brief_context,
     logistics_cost_comparison,
+    participation_feedback,
     revision_context,
     revision_feedback,
-    schedulable_options,
     selection_context,
 )
+from trip_quest.orchestrator.quality import exclusion_review, quality_summary, schedulable_options
 from trip_quest.orchestrator.decisions import (
     AlternativeSelection,
     PlanningBrief,
@@ -256,21 +257,38 @@ def build_graph(rt: Runtime):
     # ------------------------------------------------------------------
     # Specialist steps
     # ------------------------------------------------------------------
+    bounds_cache: dict[tuple, dict[str, Any]] = {}
+
     def _bounds(state: WorkflowState, track: Track) -> dict[str, Any]:
+        cache_key = (state["scenario"]["scenario_id"], track.key, track.destinations)
+        if cache_key in bounds_cache:
+            return bounds_cache[cache_key]
         screening = state["screening"]
         if track.is_relaxed:
             option = next(item for item in screening.relaxed_options if item.key == track.key)
             searches = {option.destination: option.search}
         else:
             searches = {key: screening.destinations[key] for key in track.destinations}
-        return {
+        bounds_cache[cache_key] = {
             key: {
                 "min_logistics_total_ils": search.min_total,
                 "cheapest_package_total_ils": search.witness_total,
                 "cheapest_package_per_traveler_ils": search.witness_per_traveler,
+                "reference_packages": reference_packages(
+                    state["scenario"], key, traveler_ids=track.traveler_ids, relax=track.relax, world=world
+                ),
             }
             for key, search in searches.items()
         }
+        return bounds_cache[cache_key]
+
+    def _quality_key(scenario: dict[str, Any], track: Track, candidate: Any) -> list[int]:
+        return quality_summary(
+            world, scenario, candidate.logistics, candidate.itinerary, candidate.report, track.relax
+        )["key"]
+
+    def _same_candidate(left: Any, right: Any) -> bool:
+        return left.logistics == right.logistics and left.itinerary == right.itinerary
 
     def logistics_agent(state: WorkflowState) -> dict[str, Any]:
         scenario = state["scenario"]
@@ -384,7 +402,17 @@ def build_graph(rt: Runtime):
         ]
         if report.passed:
             if is_meaningful(track.itinerary, scenario, track.traveler_ids):
-                track.best_verified = VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+                candidate = VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+                best = track.best_verified
+                if best is None or _quality_key(scenario, track, candidate) <= _quality_key(scenario, track, best):
+                    track.best_verified = candidate
+                else:
+                    events.append(
+                        log_event("decision", f"Kept the round {best.round} candidate as best verified: "
+                                  "it ranks higher on the participation quality key.", track.round, track=track.key,
+                                  details={"current": _quality_key(scenario, track, candidate),
+                                           "best": _quality_key(scenario, track, best)})
+                    )
         else:
             track.blocking_signatures = track.blocking_signatures + [signature(report.violations)]
             events.append(
@@ -442,21 +470,49 @@ def build_graph(rt: Runtime):
             and not report.passed
             and track.contract_error is None
             and track.itinerary is not None
-            and track.strip_round != track.round
+            and track.round < rt.max_rounds
         ):
             result = strip_flagged_items(world, scenario, track.logistics, track.itinerary, report.violations, track.relax)
             if result is not None and is_meaningful(result[0], scenario, track.traveler_ids):
                 strip_result = result
-        allowed = allowed_actions(track, max_rounds=rt.max_rounds, strip_available=strip_result is not None)
+        comparison = logistics_cost_comparison(track, bounds)
+        cheaper_logistics = bool(
+            comparison
+            and comparison["cheapest_valid_logistics_total_ils"] is not None
+            and comparison["current_logistics_total_ils"] > comparison["cheapest_valid_logistics_total_ils"]
+        )
+        best = track.best_verified
+        best_is_better = bool(
+            best is not None
+            and report is not None
+            and report.passed
+            and track.itinerary is not None
+            and not _same_candidate(best, VerifiedCandidate(track.round, track.logistics, track.itinerary, report))
+            and _quality_key(scenario, track, best)
+            < _quality_key(scenario, track, VerifiedCandidate(track.round, track.logistics, track.itinerary, report))
+        )
+        allowed = allowed_actions(
+            track, max_rounds=rt.max_rounds, strip_available=strip_result is not None,
+            cheaper_logistics=cheaper_logistics, best_is_better=best_is_better,
+        )
         thin = report is not None and report.passed and not is_meaningful(track.itinerary, scenario, track.traveler_ids)
         if thin:
             if "revise_itinerary" in allowed:
                 allowed = ["revise_itinerary"]
-            elif track.best_verified is not None:
+            elif best is not None and not _same_candidate(
+                best, VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+            ):
                 allowed = ["revert_to_verified", "approve"]
 
         recommendations = track.review.recommendations if track.review is not None else []
-        decision_fields: dict[str, Any] = {"allowed": allowed}
+        decision_fields: dict[str, Any] = {
+            "allowed": allowed,
+            "signals": {
+                "cheaper_verified_logistics_exists": cheaper_logistics,
+                "best_verified_round": best.round if best is not None else None,
+                "best_verified_ranks_higher": best_is_better,
+            },
+        }
         if len(allowed) == 1:
             choice = RevisionDecision(action=allowed[0], rationale="Only one action is allowed by the orchestrator rules.")
             decided_by = "python_rule"
@@ -525,15 +581,15 @@ def build_graph(rt: Runtime):
             )
         elif action == "strip_flagged_items":
             repaired, changes = strip_result
+            impact = _removed_participations(track.itinerary, repaired)
             track.itinerary = repaired
             track.itinerary_fingerprints = track.itinerary_fingerprints + [fingerprint(repaired)]
-            track.strip_round = track.round
+            track.round += 1
             track.phase = "check_plan"
-            decision_fields["changes"] = changes
+            decision_fields.update(changes=changes, removed_participations=impact)
             events.append(
-                agent_event("travel_agent", "revise",
-                            f"תיקון בהסרה בלבד של מה שהמנוע סימן ({len(changes)} שינויים), ובדיקה מחדש",
-                            track.round, track=track.key)
+                agent_event("travel_agent", "revise", hebrew.strip_summary(impact, scenario),
+                            track.round, track=track.key, details={"changes": changes, "removed_participations": impact})
             )
         elif action == "revise_itinerary":
             events.append(_route_itinerary_revision(scenario, track, choice, recommendations, decision_fields))
@@ -606,7 +662,11 @@ def build_graph(rt: Runtime):
             violation_codes=list(dict.fromkeys(codes)),
             round=new_round,
         )
-        feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
+        feedback = (
+            _feedback(scenario, track)
+            + _adopted(recommendations, choice.adopted_recommendations)
+            + participation_feedback(world, scenario, track)
+        )
         track.pending = {
             "target": "itinerary",
             "revision_request": request.model_dump(),
@@ -618,7 +678,11 @@ def build_graph(rt: Runtime):
         track.round = new_round
         track.phase = "itinerary"
         fields.update(dates=dates, preserve_dates=preserve, feedback_items=len(feedback))
-        reason_he = "הפרות קשיחות" if codes else "שיפור לפי המלצות" if not track.contract_error else "תשובה לא תקינה"
+        reason_he = (
+            "הפרות קשיחות" if codes
+            else "תשובה לא תקינה" if track.contract_error
+            else "שיפור ההשתתפות והתוכן, התוכנית הקודמת עברה את כל הבדיקות"
+        )
         return agent_event("travel_agent", "revise", hebrew.revise_summary("itinerary", dates, reason_he),
                            new_round, track=track.key, recipient="itinerary")
 
@@ -647,8 +711,23 @@ def build_graph(rt: Runtime):
         )
         feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
         comparison = logistics_cost_comparison(track, bounds)
-        if comparison and any(code in BUDGET_CODES for code in codes):
-            feedback.append({"code": "LOGISTICS_COST_SHARE", "owner": "logistics", **comparison})
+        limited: dict[str, int] = {}
+        if track.itinerary is not None and track.plan_report is not None:
+            misses = exclusion_review(world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax)
+            for traveler_id, items in misses["missed_shared_items"].items():
+                count = sum(1 for item in items if item["reason"] in {"personal_budget", "group_budget"})
+                if count:
+                    limited[traveler_id] = count
+        if comparison and (any(code in BUDGET_CODES for code in codes) or limited):
+            feedback.append(
+                {
+                    "code": "LOGISTICS_COST_SHARE",
+                    "owner": "logistics",
+                    **comparison,
+                    "shared_items_missed_for_budget_reasons": limited,
+                    "note": "Lower logistics cost leaves more for activities; see verified_reference_packages.",
+                }
+            )
         track.pending = {
             "target": "logistics",
             "revision_request": request.model_dump(),
@@ -725,6 +804,29 @@ def build_graph(rt: Runtime):
         graph.add_conditional_edges(name, by_phase, phase_targets)
     graph.add_edge("finalize", END)
     return graph.compile()
+
+
+def _removed_participations(before: Any, after: Any) -> dict[str, list[str]]:
+    """Per traveler: '<date> <activity_id>' participations present before and gone after."""
+
+    def joined(itinerary: Any) -> dict[str, list[str]]:
+        found: dict[str, list[str]] = {}
+        for day in itinerary.days:
+            for item in day.items:
+                for traveler_id in item.traveler_ids:
+                    found.setdefault(traveler_id, []).append(f"{day.date} {item.activity_id}")
+        return found
+
+    old, new = joined(before), joined(after)
+    removed: dict[str, list[str]] = {}
+    for traveler_id, entries in old.items():
+        remaining = list(new.get(traveler_id, []))
+        for entry in entries:
+            if entry in remaining:
+                remaining.remove(entry)
+            else:
+                removed.setdefault(traveler_id, []).append(entry)
+    return removed
 
 
 def _restore_preserved_days(previous: Any, proposal: Any, preserve_dates: list[str]) -> tuple[Any, list[str]]:
