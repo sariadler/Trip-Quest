@@ -1,0 +1,2237 @@
+[
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Exhaustive feasibility screening: ETH חסום (ABROAD_ONLY); ATH חסום (PASSPORT_INVALID); LON חסום (GROUP_BUDGET)",
+    "round": 1,
+    "track": "scenario",
+    "details": {
+      "scenario_id": "s4",
+      "verdict": "infeasible",
+      "method": "Exhaustive search of transport, hotels, room splits and per-night assignments with zero activities. Activities are optional and non-negative, so this decides whether any valid plan exists.",
+      "destinations": {
+        "ETH": {
+          "destination": "ETH",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "relax": [],
+          "valid_package_exists": false,
+          "min_logistics_total_ils": null,
+          "min_personal_logistics_ils": {},
+          "cheapest_valid_package_total_ils": null,
+          "blockers": [
+            {
+              "code": "ABROAD_ONLY",
+              "traveler_ids": [],
+              "facts": {
+                "abroad": false
+              }
+            }
+          ]
+        },
+        "ATH": {
+          "destination": "ATH",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "relax": [],
+          "valid_package_exists": false,
+          "min_logistics_total_ils": null,
+          "min_personal_logistics_ils": {},
+          "cheapest_valid_package_total_ils": null,
+          "blockers": [
+            {
+              "code": "PASSPORT_INVALID",
+              "traveler_ids": [
+                "yael"
+              ],
+              "facts": {
+                "rule": "schengen",
+                "passport_expires": "2027-05-20",
+                "required_valid_through": "2027-06-11",
+                "trip_end": "2027-03-11"
+              }
+            }
+          ]
+        },
+        "LON": {
+          "destination": "LON",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "relax": [],
+          "valid_package_exists": false,
+          "min_logistics_total_ils": 21305,
+          "min_personal_logistics_ils": {
+            "ran": 4165
+          },
+          "cheapest_valid_package_total_ils": null,
+          "blockers": [
+            {
+              "code": "GROUP_BUDGET",
+              "traveler_ids": [],
+              "facts": {
+                "min_logistics_total_ils": 21305,
+                "group_budget_ils": 17000
+              }
+            }
+          ]
+        }
+      },
+      "relaxed_options": [
+        {
+          "key": "ETH:abroad_only",
+          "destination": "ETH",
+          "relaxes": [
+            "abroad_only"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [],
+          "exclusion_matches_blocker": true,
+          "cheapest_valid_package_total_ils": 6240,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 1000,
+            "dana": 2240,
+            "itai": 1000,
+            "ran": 1000,
+            "yael": 1000
+          }
+        },
+        {
+          "key": "ATH:passport",
+          "destination": "ATH",
+          "relaxes": [
+            "passport"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [],
+          "exclusion_matches_blocker": true,
+          "cheapest_valid_package_total_ils": 11205,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 2025,
+            "dana": 3105,
+            "itai": 2025,
+            "ran": 2025,
+            "yael": 2025
+          }
+        },
+        {
+          "key": "LON:budget",
+          "destination": "LON",
+          "relaxes": [
+            "budget"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [],
+          "exclusion_matches_blocker": true,
+          "cheapest_valid_package_total_ils": 21305,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 4645,
+            "dana": 4165,
+            "itai": 4165,
+            "ran": 4165,
+            "yael": 4165
+          }
+        },
+        {
+          "key": "ATH:everyone_travels:-yael",
+          "destination": "ATH",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran"
+          ],
+          "excluded_travelers": [
+            "yael"
+          ],
+          "exclusion_matches_blocker": true,
+          "cheapest_valid_package_total_ils": 9140,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 2545,
+            "dana": 2545,
+            "itai": 2025,
+            "ran": 2025
+          }
+        },
+        {
+          "key": "LON:everyone_travels:-dana",
+          "destination": "LON",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "noa",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [
+            "dana"
+          ],
+          "exclusion_matches_blocker": false,
+          "cheapest_valid_package_total_ils": 16660,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 4165,
+            "itai": 4165,
+            "ran": 4165,
+            "yael": 4165
+          }
+        },
+        {
+          "key": "LON:everyone_travels:-itai",
+          "destination": "LON",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [
+            "itai"
+          ],
+          "exclusion_matches_blocker": false,
+          "cheapest_valid_package_total_ils": 16660,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 4165,
+            "dana": 4165,
+            "ran": 4165,
+            "yael": 4165
+          }
+        },
+        {
+          "key": "LON:everyone_travels:-noa",
+          "destination": "LON",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ],
+          "excluded_travelers": [
+            "noa"
+          ],
+          "exclusion_matches_blocker": false,
+          "cheapest_valid_package_total_ils": 16660,
+          "cheapest_package_per_traveler_ils": {
+            "dana": 4165,
+            "itai": 4165,
+            "ran": 4165,
+            "yael": 4165
+          }
+        },
+        {
+          "key": "LON:everyone_travels:-ran",
+          "destination": "LON",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "yael"
+          ],
+          "excluded_travelers": [
+            "ran"
+          ],
+          "exclusion_matches_blocker": false,
+          "cheapest_valid_package_total_ils": 16660,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 4165,
+            "dana": 4165,
+            "itai": 4165,
+            "yael": 4165
+          }
+        },
+        {
+          "key": "LON:everyone_travels:-yael",
+          "destination": "LON",
+          "relaxes": [
+            "everyone_travels"
+          ],
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran"
+          ],
+          "excluded_travelers": [
+            "yael"
+          ],
+          "exclusion_matches_blocker": false,
+          "cheapest_valid_package_total_ils": 16660,
+          "cheapest_package_per_traveler_ils": {
+            "noa": 4165,
+            "dana": 4165,
+            "itai": 4165,
+            "ran": 4165
+          }
+        }
+      ]
+    },
+    "at": "2026-12-21T19:07:01.985851+00:00",
+    "seq": 1
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "אין תוכנית שעומדת בכל האילוצים (חיפוש ממצה במנוע): אילת (ETH) היא יעד בארץ, וההנהלה דורשת יעד בחו\"ל; אתונה (ATH): הדרכון של יעל בתוקף עד 2027-05-20, ובאזור שנגן הוא צריך להיות בתוקף לפחות עד 2027-06-11 (3 חודשים אחרי היציאה ב-2027-03-11); לונדון (LON): החבילה הזולה ביותר שעומדת בכל שאר האילוצים (תחבורה, לינה, מסמכים ותחבורה מקומית, בלי אף פעילות) עולה 21305 ₪, מעל תקציב הקבוצה של 17000 ₪. בודק 3 חלופות: ETH:abroad_only, ATH:passport, LON:budget",
+    "round": 1,
+    "track": "scenario",
+    "recipient": "logistics",
+    "details": {},
+    "at": "2026-12-21T19:07:10.864134+00:00",
+    "seq": 2,
+    "official_step": 1
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-2 (0 זוגיים, 1 יחידים); H-ETH-3 (2 זוגיים, 0 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:07:21.198744+00:00",
+    "seq": 3,
+    "official_step": 2
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "ABROAD_ONLY",
+          "message": "The chosen destination is domestic, but this scenario requires abroad_only.",
+          "blocking": false,
+          "constraint": "abroad_only",
+          "evidence": "ETH is domestic; abroad_only was relaxed.",
+          "traveler_ids": [],
+          "item_ids": [
+            "ETH"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 6240,
+        "by_category": {
+          "transport": 1200,
+          "lodging": 5040,
+          "activities": 0,
+          "documents": 0,
+          "local_transport": 0
+        },
+        "per_traveler": {
+          "noa": 1000,
+          "dana": 2240,
+          "itai": 1000,
+          "ran": 1000,
+          "yael": 1000
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "abroad_only"
+      ],
+      "arrival_ready_time": "13:30",
+      "latest_leave_time": "08:00",
+      "traveler_arrival_ready_times": {
+        "noa": "13:30",
+        "dana": "13:30",
+        "itai": "13:30",
+        "ran": "13:30",
+        "yael": "13:30"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "08:00",
+        "dana": "08:00",
+        "itai": "08:00",
+        "ran": "08:00",
+        "yael": "08:00"
+      },
+      "remaining_group_budget_ils": 10760,
+      "remaining_personal_budget_ils": {
+        "ran": 3500
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:07:21.200781+00:00",
+    "seq": 4
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 6240 ₪, נשארו 10760 ₪ לפעילויות",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "details": {},
+    "at": "2026-12-21T19:07:21.200802+00:00",
+    "seq": 5
+  },
+  {
+    "kind": "message",
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "10 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08 ועוד",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:07:24.165114+00:00",
+    "seq": 6,
+    "official_step": 3
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "ABROAD_ONLY",
+          "message": "The chosen destination is domestic, but this scenario requires abroad_only.",
+          "blocking": false,
+          "constraint": "abroad_only",
+          "evidence": "ETH is domestic; abroad_only was relaxed.",
+          "traveler_ids": [],
+          "item_ids": [
+            "ETH"
+          ]
+        },
+        {
+          "code": "WISH_QUIET_UNMET",
+          "message": "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "H-ETH-3.quiet is false.",
+          "traveler_ids": [
+            "noa"
+          ],
+          "item_ids": [
+            "H-ETH-3"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 12390,
+        "by_category": {
+          "transport": 1200,
+          "lodging": 5040,
+          "activities": 6150,
+          "documents": 0,
+          "local_transport": 0
+        },
+        "per_traveler": {
+          "noa": 2230,
+          "dana": 3470,
+          "itai": 2230,
+          "ran": 2230,
+          "yael": 2230
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "abroad_only"
+      ],
+      "arrival_ready_time": "13:30",
+      "latest_leave_time": "08:00",
+      "traveler_arrival_ready_times": {
+        "noa": "13:30",
+        "dana": "13:30",
+        "itai": "13:30",
+        "ran": "13:30",
+        "yael": "13:30"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "08:00",
+        "dana": "08:00",
+        "itai": "08:00",
+        "ran": "08:00",
+        "yael": "08:00"
+      },
+      "remaining_group_budget_ils": 4610,
+      "remaining_personal_budget_ils": {
+        "ran": 2270
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:07:24.170611+00:00",
+    "seq": 7
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:07:26.197049+00:00",
+    "seq": 8,
+    "official_step": 4
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: revise_logistics (gemini)",
+    "round": 1,
+    "track": "ETH:abroad_only",
+    "details": {
+      "allowed": [
+        "approve",
+        "revise_itinerary",
+        "revise_logistics"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": false,
+        "best_verified_round": 1,
+        "best_verified_ranks_higher": false
+      },
+      "action": "revise_logistics",
+      "decided_by": "gemini",
+      "rationale": "Although the engine passed the plan without blocking violations, Noa's wish for quiet lodging is currently unmet. Revising the logistics lodging field to select a quiet hotel resolves this preference.",
+      "logistics_fields": [
+        "lodging"
+      ],
+      "preserve_fields": [
+        "destination",
+        "transport",
+        "documents"
+      ],
+      "feedback_items": 0
+    },
+    "at": "2026-12-21T19:07:34.477355+00:00",
+    "seq": 9
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן הלוגיסטיקה את lodging לתיקון (שיפור לפי המלצות); שאר השדות נשמרים",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "recipient": "logistics",
+    "details": {},
+    "at": "2026-12-21T19:07:34.477332+00:00",
+    "seq": 10,
+    "official_step": 5
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "revise",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (2 זוגיים, 0 יחידים); H-ETH-3 (0 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:07:41.331472+00:00",
+    "seq": 11,
+    "official_step": 6
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "ABROAD_ONLY",
+          "message": "The chosen destination is domestic, but this scenario requires abroad_only.",
+          "blocking": false,
+          "constraint": "abroad_only",
+          "evidence": "ETH is domestic; abroad_only was relaxed.",
+          "traveler_ids": [],
+          "item_ids": [
+            "ETH"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 9400,
+        "by_category": {
+          "transport": 1200,
+          "lodging": 8200,
+          "activities": 0,
+          "documents": 0,
+          "local_transport": 0
+        },
+        "per_traveler": {
+          "noa": 2040,
+          "dana": 2040,
+          "itai": 2040,
+          "ran": 2040,
+          "yael": 1240
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "abroad_only"
+      ],
+      "arrival_ready_time": "13:30",
+      "latest_leave_time": "08:00",
+      "traveler_arrival_ready_times": {
+        "noa": "13:30",
+        "dana": "13:30",
+        "itai": "13:30",
+        "ran": "13:30",
+        "yael": "13:30"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "08:00",
+        "dana": "08:00",
+        "itai": "08:00",
+        "ran": "08:00",
+        "yael": "08:00"
+      },
+      "remaining_group_budget_ils": 7600,
+      "remaining_personal_budget_ils": {
+        "ran": 2460
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:07:41.335004+00:00",
+    "seq": 12
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 9400 ₪, נשארו 7600 ₪ לפעילויות",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "details": {},
+    "at": "2026-12-21T19:07:41.335042+00:00",
+    "seq": 13
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "ABROAD_ONLY",
+          "message": "The chosen destination is domestic, but this scenario requires abroad_only.",
+          "blocking": false,
+          "constraint": "abroad_only",
+          "evidence": "ETH is domestic; abroad_only was relaxed.",
+          "traveler_ids": [],
+          "item_ids": [
+            "ETH"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 15550,
+        "by_category": {
+          "transport": 1200,
+          "lodging": 8200,
+          "activities": 6150,
+          "documents": 0,
+          "local_transport": 0
+        },
+        "per_traveler": {
+          "noa": 3270,
+          "dana": 3270,
+          "itai": 3270,
+          "ran": 3270,
+          "yael": 2470
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "abroad_only"
+      ],
+      "arrival_ready_time": "13:30",
+      "latest_leave_time": "08:00",
+      "traveler_arrival_ready_times": {
+        "noa": "13:30",
+        "dana": "13:30",
+        "itai": "13:30",
+        "ran": "13:30",
+        "yael": "13:30"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "08:00",
+        "dana": "08:00",
+        "itai": "08:00",
+        "ran": "08:00",
+        "yael": "08:00"
+      },
+      "remaining_group_budget_ils": 1450,
+      "remaining_personal_budget_ils": {
+        "ran": 1230
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:07:41.337644+00:00",
+    "seq": 14
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:07:53.208056+00:00",
+    "seq": 15,
+    "official_step": 7
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: approve (gemini)",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "details": {
+      "allowed": [
+        "approve",
+        "revise_itinerary",
+        "revise_logistics"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": true,
+        "best_verified_round": 2,
+        "best_verified_ranks_higher": false
+      },
+      "action": "approve",
+      "decided_by": "gemini",
+      "rationale": "The candidate plan successfully passes all engine constraints, respects all hard limits including mobility and budget, and satisfies traveler wishes with no blocking violations."
+    },
+    "at": "2026-12-21T19:07:54.162786+00:00",
+    "seq": 16
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-abroad_only, עלות מאומתת 15550 ₪",
+    "round": 2,
+    "track": "ETH:abroad_only",
+    "recipient": null,
+    "details": {},
+    "at": "2026-12-21T19:07:54.162761+00:00",
+    "seq": 17,
+    "official_step": 8
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ATH: T-ATH-F1, T-ATH-R1; H-ATH-2 (0 זוגיים, 1 יחידים); H-ATH-3 (2 זוגיים, 0 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1,
+    "track": "ATH:passport",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:08:04.902941+00:00",
+    "seq": 18,
+    "official_step": 9
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 1,
+    "track": "ATH:passport",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "PASSPORT_INVALID",
+          "message": "A traveler passport does not meet the destination rule.",
+          "blocking": false,
+          "constraint": "passport",
+          "evidence": "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11).",
+          "traveler_ids": [],
+          "item_ids": [
+            "ATH"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 11205,
+        "by_category": {
+          "transport": 6500,
+          "lodging": 4080,
+          "activities": 0,
+          "documents": 0,
+          "local_transport": 625
+        },
+        "per_traveler": {
+          "noa": 2025,
+          "dana": 3105,
+          "itai": 2025,
+          "ran": 2025,
+          "yael": 2025
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "passport"
+      ],
+      "arrival_ready_time": "10:15",
+      "latest_leave_time": "06:30",
+      "traveler_arrival_ready_times": {
+        "noa": "10:15",
+        "dana": "10:15",
+        "itai": "10:15",
+        "ran": "10:15",
+        "yael": "10:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "06:30",
+        "dana": "06:30",
+        "itai": "06:30",
+        "ran": "06:30",
+        "yael": "06:30"
+      },
+      "remaining_group_budget_ils": 5795,
+      "remaining_personal_budget_ils": {
+        "ran": 2475
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:08:04.904728+00:00",
+    "seq": 19
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 11205 ₪, נשארו 5795 ₪ לפעילויות",
+    "round": 1,
+    "track": "ATH:passport",
+    "details": {},
+    "at": "2026-12-21T19:08:04.904745+00:00",
+    "seq": 20
+  },
+  {
+    "kind": "message",
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "12 פעילויות ב-5 ימים: A-ATH-02, A-ATH-03, A-ATH-04, A-ATH-06, A-ATH-09, A-ATH-10",
+    "round": 1,
+    "track": "ATH:passport",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:08:17.060466+00:00",
+    "seq": 21,
+    "official_step": 10
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: failed",
+    "round": 1,
+    "track": "ATH:passport",
+    "details": {
+      "scope": "full_plan",
+      "passed": false,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "PASSPORT_INVALID",
+          "message": "A traveler passport does not meet the destination rule.",
+          "blocking": false,
+          "constraint": "passport",
+          "evidence": "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11).",
+          "traveler_ids": [],
+          "item_ids": [
+            "ATH"
+          ]
+        },
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": true,
+          "constraint": "budget",
+          "evidence": "plan total 17380 > group budget 17000 by 380.",
+          "traveler_ids": [],
+          "item_ids": []
+        },
+        {
+          "code": "WISH_QUIET_UNMET",
+          "message": "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "H-ATH-3.quiet is false.",
+          "traveler_ids": [
+            "noa"
+          ],
+          "item_ids": [
+            "H-ATH-3"
+          ]
+        },
+        {
+          "code": "WISH_NIGHTLIFE_UNMET",
+          "message": "Itai asked for nightlife, and the candidate plan has no nightlife activity for him.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "Wish 'חיי לילה' is a soft preference, not a hard constraint.",
+          "traveler_ids": [
+            "itai"
+          ],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 17380,
+        "by_category": {
+          "transport": 6500,
+          "lodging": 4080,
+          "activities": 6175,
+          "documents": 0,
+          "local_transport": 625
+        },
+        "per_traveler": {
+          "noa": 3260,
+          "dana": 4340,
+          "itai": 3260,
+          "ran": 3260,
+          "yael": 3260
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "passport"
+      ],
+      "arrival_ready_time": "10:15",
+      "latest_leave_time": "06:30",
+      "traveler_arrival_ready_times": {
+        "noa": "10:15",
+        "dana": "10:15",
+        "itai": "10:15",
+        "ran": "10:15",
+        "yael": "10:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "06:30",
+        "dana": "06:30",
+        "itai": "06:30",
+        "ran": "06:30",
+        "yael": "06:30"
+      },
+      "remaining_group_budget_ils": -380,
+      "remaining_personal_budget_ils": {
+        "ran": 1240
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:08:17.063138+00:00",
+    "seq": 22
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 1 הפרות קשיחות: עלות 17380 ₪ מעל תקציב הקבוצה 17000 ₪",
+    "round": 1,
+    "track": "ATH:passport",
+    "recipient": "itinerary",
+    "details": {},
+    "at": "2026-12-21T19:08:17.063197+00:00",
+    "seq": 23,
+    "official_step": 11
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: revise_itinerary (gemini)",
+    "round": 1,
+    "track": "ATH:passport",
+    "details": {
+      "allowed": [
+        "revise_itinerary",
+        "revise_logistics",
+        "strip_flagged_items"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": false,
+        "best_verified_round": null,
+        "best_verified_ranks_higher": false
+      },
+      "action": "revise_itinerary",
+      "decided_by": "gemini",
+      "rationale": "The engine reported a group budget violation because the plan total exceeds the limit by 380 ILS, so we are sending the itinerary back for date 2027-03-10 to cut paid participations.",
+      "dates": [
+        "2027-03-07",
+        "2027-03-08",
+        "2027-03-09",
+        "2027-03-10",
+        "2027-03-11"
+      ],
+      "preserve_dates": [],
+      "feedback_items": 1
+    },
+    "at": "2026-12-21T19:08:23.142637+00:00",
+    "seq": 24
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-07, 2027-03-08, 2027-03-09, 2027-03-10, 2027-03-11 לתיקון (הפרות קשיחות); שאר הימים נשמרים",
+    "round": 2,
+    "track": "ATH:passport",
+    "recipient": "itinerary",
+    "details": {},
+    "at": "2026-12-21T19:08:23.142613+00:00",
+    "seq": 25,
+    "official_step": 12
+  },
+  {
+    "kind": "message",
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "11 פעילויות ב-5 ימים: A-ATH-02, A-ATH-03, A-ATH-04, A-ATH-06, A-ATH-09, A-ATH-10",
+    "round": 2,
+    "track": "ATH:passport",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:08:34.199106+00:00",
+    "seq": 26,
+    "official_step": 13
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 2,
+    "track": "ATH:passport",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "PASSPORT_INVALID",
+          "message": "A traveler passport does not meet the destination rule.",
+          "blocking": false,
+          "constraint": "passport",
+          "evidence": "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11).",
+          "traveler_ids": [],
+          "item_ids": [
+            "ATH"
+          ]
+        },
+        {
+          "code": "WISH_QUIET_UNMET",
+          "message": "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "H-ATH-3.quiet is false.",
+          "traveler_ids": [
+            "noa"
+          ],
+          "item_ids": [
+            "H-ATH-3"
+          ]
+        },
+        {
+          "code": "WISH_NIGHTLIFE_UNMET",
+          "message": "Itai asked for nightlife, and the candidate plan has no nightlife activity for him.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "Wish 'חיי לילה' is a soft preference, not a hard constraint.",
+          "traveler_ids": [
+            "itai"
+          ],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 16655,
+        "by_category": {
+          "transport": 6500,
+          "lodging": 4080,
+          "activities": 5450,
+          "documents": 0,
+          "local_transport": 625
+        },
+        "per_traveler": {
+          "noa": 3115,
+          "dana": 4195,
+          "itai": 3115,
+          "ran": 3115,
+          "yael": 3115
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": true,
+          "reasons": []
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "passport"
+      ],
+      "arrival_ready_time": "10:15",
+      "latest_leave_time": "06:30",
+      "traveler_arrival_ready_times": {
+        "noa": "10:15",
+        "dana": "10:15",
+        "itai": "10:15",
+        "ran": "10:15",
+        "yael": "10:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "06:30",
+        "dana": "06:30",
+        "itai": "06:30",
+        "ran": "06:30",
+        "yael": "06:30"
+      },
+      "remaining_group_budget_ils": 345,
+      "remaining_personal_budget_ils": {
+        "ran": 1385
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:08:34.202132+00:00",
+    "seq": 27
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 2 המלצות לא מחייבות, 2 פשרות מוצעות",
+    "round": 2,
+    "track": "ATH:passport",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:08:44.546038+00:00",
+    "seq": 28,
+    "official_step": 14
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: approve (gemini)",
+    "round": 2,
+    "track": "ATH:passport",
+    "details": {
+      "allowed": [
+        "approve",
+        "revise_itinerary",
+        "revise_logistics"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": false,
+        "best_verified_round": 2,
+        "best_verified_ranks_higher": false
+      },
+      "action": "approve",
+      "decided_by": "gemini",
+      "rationale": "The candidate passes all hard constraints and validation checks, and the remaining minor group budget and wish preferences can be approved."
+    },
+    "at": "2026-12-21T19:08:45.603276+00:00",
+    "seq": 29
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-passport, עלות מאומתת 16655 ₪",
+    "round": 2,
+    "track": "ATH:passport",
+    "recipient": null,
+    "details": {},
+    "at": "2026-12-21T19:08:45.603253+00:00",
+    "seq": 30,
+    "official_step": 15
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-3 (2 זוגיים, 1 יחידים); DOC-UK-ETA; 5 מטיילים",
+    "round": 1,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:08:51.623023+00:00",
+    "seq": 31,
+    "official_step": 16
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 1,
+    "track": "LON:budget",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "logistics total 21305 > group budget 17000 by 4305.",
+          "traveler_ids": [],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 21305,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 5680,
+          "activities": 0,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 4645,
+          "dana": 4165,
+          "itai": 4165,
+          "ran": 4165,
+          "yael": 4165
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -4305,
+      "remaining_personal_budget_ils": {
+        "ran": 335
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:08:51.625633+00:00",
+    "seq": 32
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 21305 ₪, נשארו -4305 ₪ לפעילויות",
+    "round": 1,
+    "track": "LON:budget",
+    "details": {},
+    "at": "2026-12-21T19:08:51.625657+00:00",
+    "seq": 33
+  },
+  {
+    "kind": "message",
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "7 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-05, A-LON-08, A-LON-09 ועוד",
+    "round": 1,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:02.123057+00:00",
+    "seq": 34,
+    "official_step": 17
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 1,
+    "track": "LON:budget",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "plan total 23600 > group budget 17000 by 6600.",
+          "traveler_ids": [],
+          "item_ids": []
+        },
+        {
+          "code": "PERSONAL_BUDGET",
+          "message": "Verified personal cost exceeds a traveler's personal budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "ran cost 4650 > personal budget 4500 by 150.",
+          "traveler_ids": [
+            "ran"
+          ],
+          "item_ids": []
+        },
+        {
+          "code": "WISH_QUIET_UNMET",
+          "message": "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "H-LON-3.quiet is false.",
+          "traveler_ids": [
+            "noa"
+          ],
+          "item_ids": [
+            "H-LON-3"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 23600,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 5680,
+          "activities": 2295,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 5130,
+          "dana": 4520,
+          "itai": 4650,
+          "ran": 4650,
+          "yael": 4650
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -6600,
+      "remaining_personal_budget_ils": {
+        "ran": -150
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:09:02.125551+00:00",
+    "seq": 35
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 2 המלצות לא מחייבות, 2 פשרות מוצעות",
+    "round": 1,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:12.188837+00:00",
+    "seq": 36,
+    "official_step": 18
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: revise_logistics (gemini)",
+    "round": 1,
+    "track": "LON:budget",
+    "details": {
+      "allowed": [
+        "approve",
+        "revise_itinerary",
+        "revise_logistics"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": false,
+        "best_verified_round": 1,
+        "best_verified_ranks_higher": false
+      },
+      "action": "revise_logistics",
+      "decided_by": "gemini",
+      "rationale": "The current hotel H-LON-3 does not fulfill Noa's quiet wish, and Ran exceeds his personal budget cap, so switching to a quiet and cost-effective lodging option resolves both issues.",
+      "logistics_fields": [
+        "lodging"
+      ],
+      "preserve_fields": [
+        "destination",
+        "transport",
+        "documents"
+      ],
+      "feedback_items": 1
+    },
+    "at": "2026-12-21T19:09:17.884426+00:00",
+    "seq": 37
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן הלוגיסטיקה את lodging לתיקון (שיפור לפי המלצות); שאר השדות נשמרים",
+    "round": 2,
+    "track": "LON:budget",
+    "recipient": "logistics",
+    "details": {},
+    "at": "2026-12-21T19:09:17.884405+00:00",
+    "seq": 38,
+    "official_step": 19
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "revise",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-2 (0 זוגיים, 1 יחידים); H-LON-3 (2 זוגיים, 0 יחידים); DOC-UK-ETA; 5 מטיילים",
+    "round": 2,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:22.712246+00:00",
+    "seq": 39,
+    "official_step": 20
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 2,
+    "track": "LON:budget",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "logistics total 22185 > group budget 17000 by 5185.",
+          "traveler_ids": [],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 22185,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 6560,
+          "activities": 0,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 5525,
+          "dana": 4165,
+          "itai": 4165,
+          "ran": 4165,
+          "yael": 4165
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -5185,
+      "remaining_personal_budget_ils": {
+        "ran": 335
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:09:22.714947+00:00",
+    "seq": 40
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 22185 ₪, נשארו -5185 ₪ לפעילויות",
+    "round": 2,
+    "track": "LON:budget",
+    "details": {},
+    "at": "2026-12-21T19:09:22.714970+00:00",
+    "seq": 41
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 2,
+    "track": "LON:budget",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "plan total 24480 > group budget 17000 by 7480.",
+          "traveler_ids": [],
+          "item_ids": []
+        },
+        {
+          "code": "PERSONAL_BUDGET",
+          "message": "Verified personal cost exceeds a traveler's personal budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "ran cost 4650 > personal budget 4500 by 150.",
+          "traveler_ids": [
+            "ran"
+          ],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 24480,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 6560,
+          "activities": 2295,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 6010,
+          "dana": 4520,
+          "itai": 4650,
+          "ran": 4650,
+          "yael": 4650
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -7480,
+      "remaining_personal_budget_ils": {
+        "ran": -150
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:09:22.721595+00:00",
+    "seq": 42
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:29.679446+00:00",
+    "seq": 43,
+    "official_step": 21
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: revise_logistics (gemini)",
+    "round": 2,
+    "track": "LON:budget",
+    "details": {
+      "allowed": [
+        "approve",
+        "revise_itinerary",
+        "revise_logistics"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": true,
+        "best_verified_round": 2,
+        "best_verified_ranks_higher": false
+      },
+      "action": "revise_logistics",
+      "decided_by": "gemini",
+      "rationale": "Ran exceeds his personal budget cap, and a cheaper valid logistics package exists that resolves this budget violation.",
+      "logistics_fields": [
+        "lodging"
+      ],
+      "preserve_fields": [
+        "destination",
+        "transport",
+        "documents"
+      ],
+      "feedback_items": 0
+    },
+    "at": "2026-12-21T19:09:36.358458+00:00",
+    "seq": 44
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן הלוגיסטיקה את lodging לתיקון (שיפור לפי המלצות); שאר השדות נשמרים",
+    "round": 3,
+    "track": "LON:budget",
+    "recipient": "logistics",
+    "details": {},
+    "at": "2026-12-21T19:09:36.358434+00:00",
+    "seq": 45,
+    "official_step": 22
+  },
+  {
+    "kind": "message",
+    "agent": "logistics",
+    "action": "revise",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-3 (2 זוגיים, 1 יחידים); DOC-UK-ETA; 5 מטיילים",
+    "round": 3,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:42.351566+00:00",
+    "seq": 46,
+    "official_step": 23
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Logistics validation: passed",
+    "round": 3,
+    "track": "LON:budget",
+    "details": {
+      "scope": "logistics",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "logistics total 21305 > group budget 17000 by 4305.",
+          "traveler_ids": [],
+          "item_ids": []
+        }
+      ],
+      "computed_budget": {
+        "total": 21305,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 5680,
+          "activities": 0,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 4165,
+          "dana": 4165,
+          "itai": 4165,
+          "ran": 4165,
+          "yael": 4645
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -4305,
+      "remaining_personal_budget_ils": {
+        "ran": 335
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:09:42.353589+00:00",
+    "seq": 47
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "הלוגיסטיקה אומתה במנוע ונעולה: עלות 21305 ₪, נשארו -4305 ₪ לפעילויות",
+    "round": 3,
+    "track": "LON:budget",
+    "details": {},
+    "at": "2026-12-21T19:09:42.353605+00:00",
+    "seq": 48
+  },
+  {
+    "kind": "engine_check",
+    "agent": null,
+    "action": null,
+    "summary": "Full plan validation: passed",
+    "round": 3,
+    "track": "LON:budget",
+    "details": {
+      "scope": "full_plan",
+      "passed": true,
+      "unrestricted_passed": false,
+      "violations": [
+        {
+          "code": "GROUP_BUDGET",
+          "message": "Verified cost exceeds the group budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "plan total 23600 > group budget 17000 by 6600.",
+          "traveler_ids": [],
+          "item_ids": []
+        },
+        {
+          "code": "PERSONAL_BUDGET",
+          "message": "Verified personal cost exceeds a traveler's personal budget.",
+          "blocking": false,
+          "constraint": "budget",
+          "evidence": "ran cost 4650 > personal budget 4500 by 150.",
+          "traveler_ids": [
+            "ran"
+          ],
+          "item_ids": []
+        },
+        {
+          "code": "WISH_QUIET_UNMET",
+          "message": "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+          "blocking": false,
+          "constraint": "wish",
+          "evidence": "H-LON-3.quiet is false.",
+          "traveler_ids": [
+            "noa"
+          ],
+          "item_ids": [
+            "H-LON-3"
+          ]
+        }
+      ],
+      "computed_budget": {
+        "total": 23600,
+        "by_category": {
+          "transport": 13500,
+          "lodging": 5680,
+          "activities": 2295,
+          "documents": 375,
+          "local_transport": 1750
+        },
+        "per_traveler": {
+          "noa": 4650,
+          "dana": 4520,
+          "itai": 4650,
+          "ran": 4650,
+          "yael": 5130
+        }
+      },
+      "destination_eligibility": [
+        {
+          "destination": "ETH",
+          "eligible": false,
+          "reasons": [
+            "ETH is domestic, but this scenario requires abroad_only."
+          ]
+        },
+        {
+          "destination": "ATH",
+          "eligible": false,
+          "reasons": [
+            "yael passport expires 2027-05-20, Athens requires validity through 2027-06-11 (3 months after trip end 2027-03-11)."
+          ]
+        },
+        {
+          "destination": "LON",
+          "eligible": true,
+          "reasons": []
+        }
+      ],
+      "applied_relaxations": [
+        "budget"
+      ],
+      "arrival_ready_time": "18:15",
+      "latest_leave_time": "13:15",
+      "traveler_arrival_ready_times": {
+        "noa": "18:15",
+        "dana": "18:15",
+        "itai": "18:15",
+        "ran": "18:15",
+        "yael": "18:15"
+      },
+      "traveler_latest_leave_times": {
+        "noa": "13:15",
+        "dana": "13:15",
+        "itai": "13:15",
+        "ran": "13:15",
+        "yael": "13:15"
+      },
+      "remaining_group_budget_ils": -6600,
+      "remaining_personal_budget_ils": {
+        "ran": -150
+      },
+      "feasibility_assessment": null
+    },
+    "at": "2026-12-21T19:09:42.355745+00:00",
+    "seq": 49
+  },
+  {
+    "kind": "message",
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 2 המלצות לא מחייבות, 2 פשרות מוצעות",
+    "round": 3,
+    "track": "LON:budget",
+    "recipient": "travel_agent",
+    "details": {},
+    "at": "2026-12-21T19:09:46.344200+00:00",
+    "seq": 50,
+    "official_step": 24
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Decision: approve (python_rule)",
+    "round": 3,
+    "track": "LON:budget",
+    "details": {
+      "allowed": [
+        "approve"
+      ],
+      "signals": {
+        "cheaper_verified_logistics_exists": false,
+        "best_verified_round": 3,
+        "best_verified_ranks_higher": false
+      },
+      "action": "approve",
+      "decided_by": "python_rule",
+      "rationale": "Only one action is allowed by the orchestrator rules."
+    },
+    "at": "2026-12-21T19:09:46.346762+00:00",
+    "seq": 51
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-budget, עלות מאומתת 23600 ₪",
+    "round": 3,
+    "track": "LON:budget",
+    "recipient": null,
+    "details": {},
+    "at": "2026-12-21T19:09:46.346744+00:00",
+    "seq": 52,
+    "official_step": 25
+  },
+  {
+    "kind": "decision",
+    "agent": null,
+    "action": null,
+    "summary": "Final assembly (gemini)",
+    "round": 3,
+    "track": "scenario",
+    "details": {
+      "track": "scenario",
+      "round": 3,
+      "decision_type": "final_assembly",
+      "tradeoffs": "deterministic templates",
+      "tradeoff_codes": {
+        "ETH:abroad_only": [
+          "RELAXED_ABROAD_ONLY"
+        ],
+        "ATH:passport": [
+          "WISH_QUIET_UNMET",
+          "WISH_NIGHTLIFE_UNMET",
+          "PARTICIPATION_DANA",
+          "RELAXED_PASSPORT"
+        ],
+        "LON:budget": [
+          "WISH_QUIET_UNMET",
+          "PARTICIPATION_DANA",
+          "RELAXED_BUDGET"
+        ]
+      },
+      "decided_by": "gemini",
+      "question_rejections": []
+    },
+    "at": "2026-12-21T19:09:56.127618+00:00",
+    "seq": 53
+  },
+  {
+    "kind": "message",
+    "agent": "travel_agent",
+    "action": "escalate",
+    "summary": "אין תוכנית בלי לשחרר אילוץ. מעביר לנועה 3 חלופות מאומתות: ETH:abroad_only (abroad_only, 15550 ₪); ATH:passport (passport, 16655 ₪); LON:budget (budget, 23600 ₪)",
+    "round": 3,
+    "track": "scenario",
+    "recipient": "noa",
+    "details": {},
+    "at": "2026-12-21T19:09:56.127590+00:00",
+    "seq": 54,
+    "official_step": 26
+  }
+]

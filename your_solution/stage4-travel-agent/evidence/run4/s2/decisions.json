@@ -1,0 +1,67 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "ETH is the only viable destination that meets all passport and budget constraints, allowing the team to focus on personalized preferences and smooth logistics."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reported a blocking activity overlap violation on 2027-03-12. We are sending this date back to the Itinerary Agent to resolve the conflict.",
+    "dates": [
+      "2027-03-12"
+    ],
+    "preserve_dates": [
+      "2027-03-11",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current plan passes all checks, has no blocking violations, and fully accommodates all travelers within their budgets and constraints."
+  },
+  {
+    "track": "scenario",
+    "round": 2,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": []
+    },
+    "decided_by": "python_rule"
+  }
+]

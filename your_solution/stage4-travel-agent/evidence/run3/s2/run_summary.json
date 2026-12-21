@@ -1,0 +1,25 @@
+{
+  "scenario_id": "s2",
+  "outcome": "unresolved",
+  "outcome_reason": "The main plan was not approved within the round limit.",
+  "generations_used": 7,
+  "tracks": [
+    {
+      "key": "main",
+      "relax": [],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "unresolved",
+      "final_round": 3,
+      "approved_round": null,
+      "approved_total_ils": null,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": null
+}

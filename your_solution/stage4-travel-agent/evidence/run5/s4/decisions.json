@@ -1,0 +1,223 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected valid alternative packages that keep everyone traveling by relaxing the abroad, passport, and budget constraints respectively."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Noa's wish for quiet lodging is unmet by H-ETH-3, so we revise logistics to select the quiet hotel H-ETH-1.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan exceeds the group budget by 55 ILS due to paid activities, so we instruct the Itinerary Agent to revise the itinerary dates where budget adjustments can be made.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 1
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The current itinerary leaves Dana out of activity A-ATH-03 due to step constraints and misses Itai's nightlife preference, so we revise the itinerary on those dates to include suitable activities.",
+    "dates": [
+      "2027-03-08",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The engine passed with zero blocking violations, all hard constraints and personal budgets are respected, and the current plan is fully valid and complete."
+  },
+  {
+    "track": "LON:budget",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Ran's personal budget is exceeded and Noa's quiet preference is unmet, so lodging must be revised to a quiet and valid option while resolving budget constraints.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "LON:budget",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Dana missed activity A-LON-03 on March 10 due to her step limit, and Itai's nightlife wish is currently unmet; revising the itinerary on this date allows us to accommodate both.",
+    "dates": [
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "LON:budget",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "ETH:abroad_only": [
+        "PARTICIPATION_DANA",
+        "RELAXED_ABROAD_ONLY"
+      ],
+      "ATH:passport": [
+        "WISH_QUIET_UNMET",
+        "RELAXED_PASSPORT"
+      ],
+      "LON:budget": [
+        "RELAXED_BUDGET"
+      ]
+    },
+    "decided_by": "gemini",
+    "question_rejections": []
+  }
+]

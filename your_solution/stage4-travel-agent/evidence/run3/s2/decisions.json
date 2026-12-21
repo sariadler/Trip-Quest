@@ -1,0 +1,82 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "ETH is the only viable destination that passes all screening and budget constraints, allowing the team to build a tailored plan meeting everyone's preferences."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "There are blocking ACTIVITY_OVERLAP violations on 2027-03-12 that must be sent back to the Itinerary Agent for revision.",
+    "dates": [
+      "2027-03-12"
+    ],
+    "preserve_dates": [
+      "2027-03-11",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15"
+    ],
+    "feedback_items": 5
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "There is a blocking ACTIVITY_HOURS violation on 2027-03-12 that must be sent back to the Itinerary Agent for revision.",
+    "dates": [
+      "2027-03-12"
+    ],
+    "preserve_dates": [
+      "2027-03-11",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "escalate"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "escalate",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  }
+]

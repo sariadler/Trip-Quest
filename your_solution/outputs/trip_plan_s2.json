@@ -11,7 +11,7 @@
   ],
   "transport": [
     {
-      "transport_id": "T-ETH-F1",
+      "transport_id": "T-ETH-B1",
       "date": "2027-03-11",
       "traveler_ids": [
         "noa",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "transport_id": "T-ETH-R1",
+      "transport_id": "T-ETH-B2",
       "date": "2027-03-15",
       "traveler_ids": [
         "noa",
@@ -40,23 +40,30 @@
       "check_out": "2027-03-15",
       "rooms": [
         {
+          "room_type": "double",
+          "traveler_ids": [
+            "noa",
+            "dana"
+          ]
+        }
+      ]
+    },
+    {
+      "hotel_id": "H-ETH-3",
+      "check_in": "2027-03-11",
+      "check_out": "2027-03-15",
+      "rooms": [
+        {
           "room_type": "single",
           "traveler_ids": [
-            "noa"
+            "itai"
           ]
         },
         {
           "room_type": "double",
           "traveler_ids": [
-            "dana",
+            "ran",
             "yael"
-          ]
-        },
-        {
-          "room_type": "double",
-          "traveler_ids": [
-            "itai",
-            "ran"
           ]
         }
       ]
@@ -68,84 +75,20 @@
       "items": [
         {
           "activity_id": "A-ETH-01",
-          "start": "10:00",
-          "end": "13:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-06",
           "start": "13:30",
-          "end": "15:00",
+          "end": "16:30",
           "traveler_ids": [
             "noa",
             "dana",
             "itai",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-10",
-          "start": "21:00",
-          "end": "23:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "yael"
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2027-03-12",
-      "items": [
-        {
-          "activity_id": "A-ETH-08",
-          "start": "10:00",
-          "end": "12:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
+            "ran",
             "yael"
           ]
         },
         {
           "activity_id": "A-ETH-06",
-          "start": "12:30",
-          "end": "14:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-07",
-          "start": "20:30",
-          "end": "23:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "yael"
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2027-03-13",
-      "items": [
-        {
-          "activity_id": "A-ETH-01",
-          "start": "10:00",
-          "end": "13:00",
+          "start": "17:00",
+          "end": "18:30",
           "traveler_ids": [
             "noa",
             "dana",
@@ -162,6 +105,65 @@
             "noa",
             "dana",
             "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-12",
+      "items": [
+        {
+          "activity_id": "A-ETH-02",
+          "start": "08:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "13:30",
+          "end": "15:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-13",
+      "items": [
+        {
+          "activity_id": "A-ETH-01",
+          "start": "08:30",
+          "end": "11:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-10",
+          "start": "21:00",
+          "end": "23:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
             "yael"
           ]
         }
@@ -171,34 +173,38 @@
       "date": "2027-03-14",
       "items": [
         {
-          "activity_id": "A-ETH-02",
-          "start": "09:00",
-          "end": "14:00",
+          "activity_id": "A-ETH-01",
+          "start": "08:30",
+          "end": "11:30",
           "traveler_ids": [
             "noa",
+            "dana",
             "itai",
+            "ran",
             "yael"
           ]
         },
         {
           "activity_id": "A-ETH-06",
-          "start": "14:30",
+          "start": "12:00",
+          "end": "13:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-08",
+          "start": "14:00",
           "end": "16:00",
           "traveler_ids": [
             "noa",
             "dana",
             "itai",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
+            "ran",
             "yael"
           ]
         }
@@ -210,44 +216,13 @@
     }
   ],
   "documents": [],
-  "tradeoffs": [
-    {
-      "traveler_id": "noa",
-      "issue": "נועה משתתף/ת ב-A-ETH-06 3 פעמים",
-      "decision": "נועה משתתף/ת ב-11 פעילויות בתוכנית המאושרת",
-      "reason": "העלות המאומתת של התוכנית היא 17425 ₪ מתוך תקציב של 17500 ₪"
-    },
-    {
-      "traveler_id": "dana",
-      "issue": "דנה משתתף/ת ב-A-ETH-06 3 פעמים",
-      "decision": "דנה משתתף/ת ב-10 פעילויות בתוכנית המאושרת",
-      "reason": "העלות המאומתת של התוכנית היא 17425 ₪ מתוך תקציב של 17500 ₪"
-    },
-    {
-      "traveler_id": "itai",
-      "issue": "איתי משתתף/ת ב-A-ETH-06 3 פעמים",
-      "decision": "איתי משתתף/ת ב-11 פעילויות בתוכנית המאושרת",
-      "reason": "העלות המאומתת של התוכנית היא 17425 ₪ מתוך תקציב של 17500 ₪"
-    },
-    {
-      "traveler_id": "ran",
-      "issue": "לרן אין פעילות ב-2027-03-12, 2027-03-14",
-      "decision": "רן משתתף/ת ב-1 פעילויות בתוכנית המאושרת",
-      "reason": "העלות האישית המאומתת של רן היא 2405 ₪ מתוך תקרה של 3200 ₪"
-    },
-    {
-      "traveler_id": "yael",
-      "issue": "יעל משתתף/ת ב-A-ETH-06 3 פעמים",
-      "decision": "יעל משתתף/ת ב-11 פעילויות בתוכנית המאושרת",
-      "reason": "העלות המאומתת של התוכנית היא 17425 ₪ מתוך תקציב של 17500 ₪"
-    }
-  ],
+  "tradeoffs": [],
   "budget": {
-    "total": 17425,
+    "total": 12995,
     "by_category": {
-      "transport": 2800,
-      "lodging": 9600,
-      "activities": 5025,
+      "transport": 1200,
+      "lodging": 6120,
+      "activities": 5675,
       "documents": 0,
       "local_transport": 0
     }

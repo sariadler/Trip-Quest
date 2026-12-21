@@ -1,0 +1,198 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected valid alternative options that keep everyone traveling by relaxing either the abroad rule, the passport validity requirement, or the group budget limit."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Although the engine passed the plan without blocking violations, Noa's wish for quiet lodging is currently unmet. Revising the logistics lodging field to select a quiet hotel resolves this preference.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The candidate plan successfully passes all engine constraints, respects all hard limits including mobility and budget, and satisfies traveler wishes with no blocking violations."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reported a group budget violation because the plan total exceeds the limit by 380 ILS, so we are sending the itinerary back for date 2027-03-10 to cut paid participations.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The candidate passes all hard constraints and validation checks, and the remaining minor group budget and wish preferences can be approved."
+  },
+  {
+    "track": "LON:budget",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "The current hotel H-LON-3 does not fulfill Noa's quiet wish, and Ran exceeds his personal budget cap, so switching to a quiet and cost-effective lodging option resolves both issues.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "LON:budget",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Ran exceeds his personal budget cap, and a cheaper valid logistics package exists that resolves this budget violation.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "LON:budget",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "ETH:abroad_only": [
+        "RELAXED_ABROAD_ONLY"
+      ],
+      "ATH:passport": [
+        "WISH_QUIET_UNMET",
+        "WISH_NIGHTLIFE_UNMET",
+        "PARTICIPATION_DANA",
+        "RELAXED_PASSPORT"
+      ],
+      "LON:budget": [
+        "WISH_QUIET_UNMET",
+        "PARTICIPATION_DANA",
+        "RELAXED_BUDGET"
+      ]
+    },
+    "decided_by": "gemini",
+    "question_rejections": []
+  }
+]

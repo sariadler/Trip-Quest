@@ -26,6 +26,9 @@ All rules below are enforced in Python (`trip_quest/orchestrator/routing.py` and
 ## Quality comparison between verified candidates
 Lower is better, compared in this order (`orchestrator/quality.py`): travelers with no activity; traveler-days without activity on full days; avoidable misses of shared items (the traveler was allowed, the time fits, and they could afford it); then more activities for the least served traveler; more distinct activities; more shared items. It is a soft comparison: it never blocks a valid plan and never adds a hard constraint. The best verified candidate is kept by this key, not just the latest one.
 
+## Revision feedback
+A veto sends the specialist exact feedback from the engine. Schedule violations (ACTIVITY_OVERLAP, ACTIVITY_HOURS, closed day, duration) that the engine reports once per traveler are merged into one entry listing all affected travelers. Overlap and opening-hours entries also list conflict_free_starts: the start times (30-minute grid inside the legal window) that avoid the travelers' other items, or a note that none exists and one item must move or go. These are computed by Python from the data and the current itinerary.
+
 ## Vetoes
 - The engine is the authority. An engine-backed rejection is a `travel_agent` `veto` in the trace.
 - An Advocate veto is accepted only if the engine reports a matching blocking personal violation (same code, same traveler). An unsupported veto is rejected; the review's other content is kept. Recommendations are never binding.
@@ -48,6 +51,8 @@ The screening decides feasibility from logistics alone, and every assumption was
 - **Rooms.** `rules.json` defines only `single` (1 person) and `double` (2 people). Hotels have no room-count limit in the data. The search enumerates every partition of the group into rooms of one or two, every accessible hotel per room, and a separate choice per night (the validator allows changing hotels). A single person in a double room is also examined.
 - **Personal budgets.** Lodging is split equally between occupants (the validator divides the room price by the number of occupants). Local transport is charged per traveler per trip day (nights + 1), and document fees per traveler. The search keeps the Pareto front over the group cost and every capped traveler's cost, so no package that is better for any capped traveler is discarded.
 - **Relaxations.** For an infeasible scenario, every combination of the four documented relaxations is searched, only minimal sets are kept, and for `everyone_travels` only the largest working groups. Each relaxed option has a witness package that the engine validated with that relaxation only.
+
+- **Cross-check with the official validator.** 	ests/test_feasibility_official.py builds random logistics packages (1,500 per destination per scenario) and judges them with the unchanged official compute: every witness and relaxed witness passes it, no random package is cheaper than the claimed minimum, and none passes where the screening says a destination is blocked. This is a sampling check of the proof above, not a replacement for it.
 
 ## When no official output is written
 - **Technical failure**: the API failed after its bounded retries, or the generation budget ran out.

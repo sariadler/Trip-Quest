@@ -1,0 +1,58 @@
+[
+  {
+    "step": 1,
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "פותח משימה: ETH אפשרי (חבילה מינימלית מאומתת 6240 ₪); ATH חסום (PASSPORT_INVALID); LON חסום (GROUP_BUDGET, PERSONAL_BUDGET). מבקש מסוכן הלוגיסטיקה הצעה ב-ETH",
+    "round": 1
+  },
+  {
+    "step": 2,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (1 זוגיים, 0 יחידים); H-ETH-3 (1 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 3,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "11 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-06, A-ETH-07, A-ETH-08, A-ETH-10",
+    "round": 1
+  },
+  {
+    "step": 4,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 5 הפרות קשיחות: נועה: חפיפה בין A-ETH-02, A-ETH-08 ב-2027-03-12; דנה: חפיפה בין A-ETH-02, A-ETH-08 ב-2027-03-12; איתי: חפיפה בין A-ETH-02, A-ETH-08 ב-2027-03-12; רן: חפיפה בין A-ETH-02, A-ETH-08 ב-2027-03-12; ועוד 1",
+    "round": 1
+  },
+  {
+    "step": 5,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-12 לתיקון (הפרות קשיחות); שאר הימים נשמרים",
+    "round": 2
+  },
+  {
+    "step": 6,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "10 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-06, A-ETH-07, A-ETH-08, A-ETH-10",
+    "round": 2
+  },
+  {
+    "step": 7,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2
+  },
+  {
+    "step": 8,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 12995 ₪",
+    "round": 2
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "scenario_id": "s4",
+  "outcome": "infeasible",
+  "outcome_reason": "No plan meets every hard constraint; validated alternatives escalated to Noa.",
+  "generations_used": 24,
+  "tracks": [
+    {
+      "key": "ETH:abroad_only",
+      "relax": [
+        "abroad_only"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 2,
+      "approved_round": 2,
+      "approved_total_ils": 15550,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "ATH:passport",
+      "relax": [
+        "passport"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 2,
+      "approved_round": 2,
+      "approved_total_ils": 16655,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "LON:budget",
+      "relax": [
+        "budget"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 3,
+      "approved_total_ils": 23600,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": null
+}

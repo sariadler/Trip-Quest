@@ -68,19 +68,30 @@ Native function calling was evaluated for revision actions. It needs a multi-tur
 ## Isolated tests
 The Stage 3 README asks for a folder per agent (`agent.md`, `test_input.json`, `test_output.json`) under `stage3-agents/`. The root README defines the Travel Agent as the Stage 4 deliverable ("the main agent that manages the team": `travel-agent.md`, a flow diagram and `rules.md`), and the three Stage 3 folders are the specialists from the Stage 2 design. Adding a fourth folder under `stage3-agents/` would present it as a specialist and change the Stage 3 record after the fact, so the decision is to keep its isolated tests with the Stage 4 code. They run offline with scripted model answers, the real datasets, the real engine and the unchanged official validator: `your_solution/yourProjectCode/tests/test_orchestrator.py`, `tests/test_orchestrator_quality.py` and `tests/test_feasibility.py`.
 
-## Live runs (s2 only, model `gemini-3.5-flash-lite`)
-Evidence for each run is in `evidence/runN/s2/` (run log, decisions, every Gemini call with prompt, raw response, attempts and tokens).
+## Live runs (model `gemini-3.5-flash-lite`)
+Evidence for each run is in `evidence/runN/<scenario>/` (run log, decisions, screening, every Gemini call with prompt, raw response, attempts, elapsed time and token usage). Every run, including failures, is kept.
 
-| Run | Code | Generations | Rounds | Outcome | Verified total |
-|---|---|---|---|---|---|
-| `run1` | commit `107e035` | 13 | 3 | feasible, official validator passed | 17,375 ₪ |
-| `run2` | commit `84eca1c` | 10 | 3 | feasible, official validator passed (current `outputs/`) | 17,425 ₪ |
+| Run | Code | Scenario | Generations | Outcome | Rounds | Verified total |
+|---|---|---|---|---|---|---|
+| `run1` | commit `107e035` | s2 | 13 | feasible, validator passed | 3 | 17,375 ₪ |
+| `run2` | commit `84eca1c` | s2 | 10 | feasible, validator passed | 3 | 17,425 ₪ |
+| `run3` | commit `d28c9a2` | s2 | 7 | **unresolved**, no output written | 3 | none |
+| `run4` | `d28c9a2` + the changes of commit `183a9ec` (not yet committed at run time) | s2 | 7 | feasible, validator passed | 2 | 12,995 ₪ |
+| `run4` | same | s1 | 8 | feasible, validator passed | 2 | 17,020 ₪ |
+| `run4` | same | s3 | 5 | feasible, validator passed | 1 | 12,220 ₪ |
+| `run4` | same | s4 | 24 | infeasible with 3 validated alternatives, validator passed (superseded by `run5`, kept as evidence) | 3 | 15,550 / 16,655 / 23,600 ₪ |
+| `run5` | commit `183a9ec` | s4 | 26 | infeasible with 3 validated alternatives, validator passed (current `outputs/`) | 3 | 16,855 / 16,455 / 26,060 ₪ |
+
+Generations for the final task: 7 + 7 + 8 + 5 + 24 + 26 = 77 of the 80 allowed (`run1` and `run2` were earlier work). Elapsed Gemini time and infrastructure retries (from `gemini_calls.json`): s1 59.6 s with 5 retries, s2 30.6 s with 2, s3 34.7 s with 2, s4 (`run5`) 172.6 s with 9. Total tokens: s1 113,690; s2 81,743; s3 57,796; s4 (`run5`) 343,232 (`run3`/s2: 81,987; `run4`/s4: 289,458). Retries were provider-side transient failures and are not logical generations.
 
 What the runs showed:
-- In both runs the Logistics Agent chose the quiet hotel `H-ETH-1` with flights, which costs far more than the verified cheapest package (6,240 ₪). The Itinerary Agent then overspent; the engine vetoed the budget in rounds 1–3 and the Advocate's `PERSONAL_BUDGET` veto for Ran was verified against the engine.
-- Run 1 exposed missing participation tradeoffs, weak budget feedback, and no logistics-versus-cheapest comparison in the decision context. These were fixed before run 2.
-- In run 2 the orchestrator still chose itinerary revisions over a logistics revision, and the Itinerary Agent over-corrected for Ran: he joins only one activity although his verified personal cost is 2,405 ₪ of 3,200 ₪. The plan is valid, and the gap is reported in `tradeoffs`, but it is not a good outcome for Ran.
-- Gemini returned no tradeoffs in the final narrative in both runs; every tradeoff in the output is the deterministic, verified fallback. Shared meals (`A-ETH-06`) repeated three times are reported as repetition, which is noisy.
+- `run1` and `run2` (older code): the Logistics Agent chose the quiet hotel `H-ETH-1` with flights, which costs far more than the verified cheapest package, the Itinerary Agent overspent, and Ran joined only one activity. Those were the reasons for the quality pass.
+- `run3` is a genuine failure that is part of the evidence. The Itinerary Agent resubmitted a day with `A-ETH-02` (08:00-13:00) and `A-ETH-08` (open 10:00-14:00, two hours) overlapping, shifted one item outside its opening hours in round 2, and moved it back in round 3. The orchestrator chose `revise_itinerary` both times, round 3 offered only `escalate`, and no plan was written. Nothing was repaired after the loop. The cause was that the feedback repeated the same overlap once per traveler and did not say that no free slot existed.
+- Fix before `run4`: schedule violations are merged into one entry with all affected travelers, and overlap or opening-hours feedback lists the start times that avoid the traveler's other items, or says that none exists (so one item must go). With that, `run4/s2` was corrected in one round and every traveler joins ten activities.
+- `run5` is a fresh execution of s4 after a wording fix (the model is not deterministic, so its alternatives differ from `run4/s4`; the older run is kept, not edited): an unmet wish is no longer explained with "not obtained within three rounds" (wrong when a plan was approved in round 2); the reason now states the cheapest allowed activity's price and the verified remaining budget, or says that it was a planning choice. In `run5` the orchestrator asked for a participation improvement on a passing candidate and the Itinerary Agent added `A-ATH-08`, so Itai's nightlife wish is met in the Athens alternative.
+- `s1` and `s3` had no hard violation in the first candidate, so their traces contain no `veto`. The official validator prints a warning for that. The traces are real; nothing was added to produce a veto.
+- In `s4`, the London alternative cost grew from 23,600 ₪ (`run4`) to 26,060 ₪ (`run5`) because the orchestrator accepted a quiet hotel for Noa when the budget is relaxed anyway. The cheapest verified London package without activities is 21,305 ₪. This is a model preference, reported in the plan, and not a hard-rule problem.
+- The orchestrator model sometimes alternates between a quiet and a cheaper hotel across rounds (visible in the `run4/s4` London track). Rounds stay within the limit and the final candidate is fully validated.
 
 ## Runtime prompt
 <!-- BEGIN_ORCHESTRATOR_PROMPT -->
