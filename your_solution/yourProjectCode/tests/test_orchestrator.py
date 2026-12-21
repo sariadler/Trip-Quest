@@ -1,0 +1,491 @@
+"""Offline orchestrator tests: scripted model answers, real datasets, real engine."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from orchestrator_mocks import (
+    ScriptedClient,
+    brief,
+    decision,
+    greedy_itinerary,
+    narrative,
+    review,
+)
+from trip_quest.agent_runtime import REPO_ROOT
+from trip_quest.data_access import load_scenario, load_world
+from trip_quest.engine import validate_plan
+from trip_quest.contracts import ItineraryProposal, LogisticsProposal
+from trip_quest.feasibility import screen_scenario
+from trip_quest.gemini_client import GeminiAPIError
+from trip_quest.orchestrator.runner import run_workflow, write_outputs
+
+WORLD = load_world()
+VALIDATOR_PATH = REPO_ROOT / "instructions_and_data" / "selfValidationTool" / "validate.py"
+CODE_DIR = Path(__file__).resolve().parents[1] / "trip_quest"
+S2_DATES = ["2027-03-11", "2027-03-12", "2027-03-13", "2027-03-14", "2027-03-15"]
+
+
+def official_validator():
+    spec = importlib.util.spec_from_file_location("official_validate", VALIDATOR_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+VALIDATOR = official_validator()
+VALIDATOR_WORLD = VALIDATOR.World(str(REPO_ROOT / "instructions_and_data" / "data"))
+
+
+def assert_official(result: dict[str, Any]) -> None:
+    scenario = load_scenario(result["scenario_id"])
+    plan = copy.deepcopy(result["trip_plan"])
+    fails, _ = VALIDATOR.check_trip_plan(VALIDATOR_WORLD, scenario, plan)
+    trace_fails, _ = VALIDATOR.check_trace(result["trace"], scenario, plan["status"])
+    assert fails == [] and trace_fails == [], fails + trace_fails
+
+
+def witness(sid: str, destination: str) -> dict[str, Any]:
+    screening = screen_scenario(load_scenario(sid), world=WORLD)
+    return screening.destinations[destination].witness.model_dump()
+
+
+def inject(base, mutate):
+    """Build a valid itinerary from the context, then let ``mutate`` break it."""
+
+    def build(context):
+        payload = base(context)
+        mutate(context, payload)
+        return payload
+
+    return build
+
+
+def open_days(context, payload):
+    allowed = context.get("dates_to_change")
+    return [day for day in payload["days"] if allowed is None or day["date"] in allowed]
+
+
+def add_closed_activity(context, payload):
+    for day in open_days(context, payload):
+        closed = context["closed_activity_ids_by_date"][day["date"]]
+        if closed:
+            travelers = [t["id"] for t in context["travelers"]]
+            day["items"].append({"activity_id": closed[0], "start": "10:00", "end": "12:00", "traveler_ids": travelers})
+            return
+    raise AssertionError("no closed activity in this scenario")
+
+
+def add_step_violation(context, payload):
+    limited = [t for t in context["travelers"] if t["max_steps"] is not None]
+    full_days = context["trip_dates"][1:-1]
+    for traveler in limited:
+        for activity in context["activities"]:
+            if activity["steps"] <= traveler["max_steps"]:
+                continue
+            for day in [d for d in open_days(context, payload) if d["date"] in full_days]:
+                window = activity["hours_by_date"][day["date"]]
+                if window["available"]:
+                    start = window["open"]
+                    hours, minutes = map(int, start.split(":"))
+                    end_min = hours * 60 + minutes + activity["duration_min"]
+                    day["items"] = [i for i in day["items"] if i["start"] >= f"{end_min // 60:02d}:{end_min % 60:02d}"]
+                    day["items"].insert(0, {
+                        "activity_id": activity["id"], "start": start,
+                        "end": f"{end_min // 60:02d}:{end_min % 60:02d}", "traveler_ids": [traveler["id"]],
+                    })
+                    return
+    raise AssertionError("no step violation available")
+
+
+def happy_script(sid="s2", destination="ETH", **overrides):
+    script = {
+        "PlanningBrief": [brief()],
+        "LogisticsProposal": [witness(sid, destination)],
+        "ItineraryProposal": [greedy_itinerary()],
+        "TravelerReview": [review()],
+        "RevisionDecision": [decision("approve")],
+        "FinalNarrative": [narrative()],
+    }
+    script.update(overrides)
+    return script
+
+
+def specialist_events(result):
+    return [e for e in result["trace"] if e["agent"] in {"logistics", "itinerary", "traveler_advocate"}]
+
+
+# --------------------------------------------------------------------------
+# Success path
+# --------------------------------------------------------------------------
+
+
+def test_feasible_run_produces_official_plan_and_trace(tmp_path):
+    client = ScriptedClient(happy_script())
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    assert client.titles() == [
+        "PlanningBrief", "LogisticsProposal", "ItineraryProposal",
+        "TravelerReview", "RevisionDecision", "FinalNarrative",
+    ]
+    assert_official(result)
+    plan = result["trip_plan"]
+    report = validate_plan(
+        load_scenario("s2"),
+        LogisticsProposal.model_validate({k: plan[k] for k in ("destination", "traveler_ids", "transport", "lodging", "documents")}),
+        ItineraryProposal.model_validate({"destination": plan["destination"], "days": plan["days"]}),
+        world=WORLD,
+    )
+    assert report.unrestricted_passed
+    assert plan["budget"]["total"] == report.computed_budget.total
+    written = write_outputs(result, tmp_path)
+    assert {path.name for path in written} == {"trip_plan_s2.json", "trace_s2.json"}
+
+
+def test_trace_matches_real_calls_and_official_fields():
+    client = ScriptedClient(happy_script())
+    result = run_workflow("s2", client, world=WORLD)
+
+    specialist_calls = [c for c in result["calls"] if c["agent"] != "travel_agent"]
+    assert len(specialist_events(result)) == len(specialist_calls)
+    assert all(set(event) == {"step", "agent", "action", "summary", "round"} for event in result["trace"])
+    assert [event["step"] for event in result["trace"]] == list(range(1, len(result["trace"]) + 1))
+    assert result["generations_used"] == len(client.calls) == len(result["calls"])
+
+
+# --------------------------------------------------------------------------
+# Veto, targeted correction, preservation
+# --------------------------------------------------------------------------
+
+
+def test_engine_veto_routes_only_the_violating_date_and_preserves_others():
+    changed_everything = inject(greedy_itinerary(per_day=1), lambda ctx, p: None)
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[inject(greedy_itinerary(), add_closed_activity), changed_everything],
+        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    actions = [(e["agent"], e["action"], e["round"]) for e in result["trace"]]
+    assert ("travel_agent", "veto", 1) in actions
+    assert ("travel_agent", "revise", 2) in actions
+    assert ("itinerary", "revise", 2) in actions
+
+    revision_call = [c for c in client.calls if c["title"] == "ItineraryProposal"][1]["context"]
+    assert len(revision_call["dates_to_change"]) == 1
+    assert revision_call["revision_feedback"][0]["code"] == "ACTIVITY_CLOSED_DAY"
+    first = [c for c in client.calls if c["title"] == "ItineraryProposal"][0]
+    first_days = {d["date"]: d for d in greedy_itinerary()(first["context"])["days"]}
+    final_days = {d["date"]: d for d in result["trip_plan"]["days"]}
+    for date in revision_call["preserve_dates"]:
+        assert final_days[date] == first_days[date]
+    assert_official(result)
+
+
+def test_multiple_violations_are_aggregated_into_one_round():
+    def two_problems(ctx, payload):
+        add_closed_activity(ctx, payload)
+        add_step_violation(ctx, payload)
+
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[inject(greedy_itinerary(), two_problems), greedy_itinerary()],
+        TravelerReview=[review(), review()],
+        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    revise_events = [e for e in result["trace"] if e["agent"] == "travel_agent" and e["action"] == "revise"]
+    assert len(revise_events) == 1
+    feedback = [c for c in client.calls if c["title"] == "ItineraryProposal"][1]["context"]["revision_feedback"]
+    assert {"ACTIVITY_CLOSED_DAY", "ACTIVITY_STEPS"} <= {item["code"] for item in feedback}
+    assert max(e["round"] for e in result["trace"]) == 2
+
+
+def test_round_limit_stops_after_three_rounds_without_a_verified_candidate():
+    broken = {"destination": "ETH"}
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[broken, broken, broken],
+        TravelerReview=[], RevisionDecision=[], FinalNarrative=[],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert client.titles().count("ItineraryProposal") == 3
+    rounds = [e["round"] for e in result["run_log"] if e["kind"] == "message"]
+    assert max(rounds) == 3
+    assert result["run_log"][-2]["action"] == "escalate"
+    assert result["outcome"] == "unresolved"
+    assert result["trip_plan"] is None and result["trace"] is None
+
+
+def test_last_round_offers_no_further_revision():
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[
+            inject(greedy_itinerary(), add_closed_activity),
+            inject(greedy_itinerary(), add_step_violation),
+            inject(greedy_itinerary(), add_closed_activity),
+        ],
+        TravelerReview=[review(), review()],
+        RevisionDecision=[decision("revise_itinerary", itinerary_dates=S2_DATES)] * 2,
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    third = [d for d in result["decisions"] if d["decision_type"] == "revision_decision" and d["round"] == 3]
+    assert third and all("revise_itinerary" not in d["allowed"] and "revise_logistics" not in d["allowed"] for d in third)
+    assert max(e["round"] for e in result["trace"]) == 3
+    assert result["outcome"] == "feasible"
+    assert_official(result)
+
+
+def test_repeated_identical_proposal_offers_remove_only_repair():
+    bad = inject(greedy_itinerary(), add_closed_activity)
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[bad, bad],
+        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+        TravelerReview=[review()],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    round_two = [d for d in result["decisions"] if d["decision_type"] == "revision_decision" and d["round"] == 2]
+    assert round_two[0]["allowed"] == ["strip_flagged_items"]
+    assert round_two[0]["decided_by"] == "python_rule"
+    assert result["outcome"] == "feasible"
+    assert_official(result)
+
+
+def test_contract_failure_consumes_a_round_not_the_run():
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[{"destination": "ETH"}, greedy_itinerary()],
+        RevisionDecision=[decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    actions = [(e["agent"], e["action"], e["round"]) for e in result["trace"]]
+    assert ("travel_agent", "veto", 1) in actions
+    assert ("itinerary", "propose", 2) in actions
+    assert result["calls"][2]["error"]["kind"] == "contract"
+
+
+def test_logistics_violation_goes_to_logistics_and_preserves_other_fields():
+    good = witness("s2", "ETH")
+    scenario = load_scenario("s2")
+    limited = next(t for t in scenario["travelers"] if t["max_steps"] is not None)
+    steep = next(h for h in WORLD.hotels.values() if h["city"] == "ETH" and h["steps"] > limited["max_steps"])
+    bad = copy.deepcopy(good)
+    for stay in bad["lodging"]:
+        if any(limited["id"] in room["traveler_ids"] for room in stay["rooms"]):
+            stay["hotel_id"] = steep["id"]
+
+    def revised_with_other_transport(context):
+        payload = copy.deepcopy(good)
+        options = context["destinations"]["ETH"]["outbound_operating_on_start_date"]
+        other = next(o["id"] for o in options if o["id"] != good["transport"][0]["transport_id"])
+        payload["transport"][0]["transport_id"] = other
+        return payload
+
+    client = ScriptedClient(happy_script(
+        LogisticsProposal=[bad, revised_with_other_transport],
+        RevisionDecision=[decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    actions = [(e["agent"], e["action"], e["round"]) for e in result["trace"]]
+    assert actions[:5] == [
+        ("travel_agent", "propose", 1), ("logistics", "propose", 1), ("travel_agent", "veto", 1),
+        ("travel_agent", "revise", 2), ("logistics", "revise", 2),
+    ]
+    request = [c for c in client.calls if c["title"] == "LogisticsProposal"][1]["context"]["revision"]
+    assert request["affected_fields"] == ["lodging"] and "transport" in request["preserve_fields"]
+    assert result["trip_plan"]["transport"][0]["transport_id"] == good["transport"][0]["transport_id"]
+    assert result["outcome"] == "feasible"
+    assert_official(result)
+
+
+# --------------------------------------------------------------------------
+# Advocate veto verification
+# --------------------------------------------------------------------------
+
+
+def test_unsupported_advocate_veto_is_rejected_and_plan_still_approved():
+    veto = {"traveler_id": "noa", "violation_code": "PERSONAL_BUDGET", "explanation": "too expensive"}
+    client = ScriptedClient(happy_script(TravelerReview=[review(veto=veto)]))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    assert ("traveler_advocate", "veto") in [(e["agent"], e["action"]) for e in result["trace"]]
+    assert result["tracks"][0]["advocate_veto_status"] == "rejected"
+    decision_context = [c for c in client.calls if c["title"] == "RevisionDecision"][0]["context"]
+    assert decision_context["advocate"]["veto_status"] == "rejected"
+    assert "approve" in decision_context["allowed_actions"]
+
+
+def test_supported_advocate_veto_blocks_approval():
+    veto_holder = {}
+
+    def veto_for_step_violation(context):
+        violation = next(v for v in context["validation_report"]["violations"] if v["code"] == "ACTIVITY_STEPS")
+        veto_holder["traveler"] = violation["traveler_ids"][0]
+        return review(veto={"traveler_id": violation["traveler_ids"][0], "violation_code": "ACTIVITY_STEPS",
+                            "explanation": "steps"})(context)
+
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[inject(greedy_itinerary(), add_step_violation), greedy_itinerary()],
+        TravelerReview=[veto_for_step_violation, review()],
+        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    first_allowed = [c for c in client.calls if c["title"] == "RevisionDecision"][0]["schema"]["properties"]["action"]["enum"]
+    assert "approve" not in first_allowed
+    assert result["outcome"] == "feasible"
+    assert_official(result)
+
+
+# --------------------------------------------------------------------------
+# Infeasible scenario: alternatives and relaxation isolation
+# --------------------------------------------------------------------------
+
+
+def s4_script(keys, question=None, tradeoffs=None):
+    screening = screen_scenario(load_scenario("s4"), world=WORLD)
+    options = {item.key: item for item in screening.relaxed_options}
+    return {
+        "AlternativeSelection": [{"selected_keys": keys, "rationale": "scripted"}],
+        "LogisticsProposal": [options[key].search.witness.model_dump() for key in keys],
+        "ItineraryProposal": [greedy_itinerary() for _ in keys],
+        "TravelerReview": [review() for _ in keys],
+        "RevisionDecision": [decision("approve") for _ in keys],
+        "FinalNarrative": [narrative(question=question, tradeoffs=tradeoffs)],
+    }
+
+
+def test_infeasible_scenario_escalates_with_validated_alternatives():
+    keys = ["ETH:abroad_only", "ATH:passport"]
+    client = ScriptedClient(s4_script(keys, question="נועה, איזו חלופה את מעדיפה?"))
+    result = run_workflow("s4", client, world=WORLD)
+
+    assert result["outcome"] == "infeasible"
+    plan = result["trip_plan"]
+    assert [alt["relaxes"] for alt in plan["alternatives"]] == [["abroad_only"], ["passport"]]
+    assert plan["question_for_human"] == "נועה, איזו חלופה את מעדיפה?"
+    assert plan["violated_constraints"] and all(any("\u0590" <= ch <= "\u05ff" for ch in line) for line in plan["violated_constraints"])
+    assert result["trace"][-1]["action"] == "escalate"
+    assert "PlanningBrief" not in client.titles()
+    assert_official(result)
+
+
+def test_relaxation_is_isolated_per_alternative():
+    keys = ["ETH:abroad_only", "ATH:passport"]
+    client = ScriptedClient(s4_script(keys))
+    result = run_workflow("s4", client, world=WORLD)
+
+    logistics_calls = [c["context"] for c in client.calls if c["title"] == "LogisticsProposal"]
+    assert [ctx["requested_relaxations"] for ctx in logistics_calls] == [["abroad_only"], ["passport"]]
+    assert [list(ctx["destinations"]) for ctx in logistics_calls] == [["ETH"], ["ATH"]]
+    scenario = load_scenario("s4")
+    for alt in result["trip_plan"]["alternatives"]:
+        logistics = LogisticsProposal.model_validate({k: alt[k] for k in ("destination", "traveler_ids", "transport", "lodging", "documents")})
+        itinerary = ItineraryProposal.model_validate({"destination": alt["destination"], "days": alt["days"]})
+        own = validate_plan(scenario, logistics, itinerary, world=WORLD, relax=alt["relaxes"])
+        unrestricted = validate_plan(scenario, logistics, itinerary, world=WORLD)
+        assert own.passed and not unrestricted.passed
+
+
+def test_ungrounded_model_text_falls_back_to_verified_text():
+    keys = ["ETH:abroad_only", "ATH:passport"]
+    invented = {"ETH:abroad_only": [{"traveler_id": "noa", "issue": "אילת עולה 99999 ₪", "decision": "בסדר",
+                                     "reason": "זול", "covers": ["RELAXED_ABROAD_ONLY"]}]}
+    client = ScriptedClient(s4_script(keys, question="נועה, יש 12345 אפשרויות?", tradeoffs=invented))
+    result = run_workflow("s4", client, world=WORLD)
+
+    plan = result["trip_plan"]
+    assert "12345" not in plan["question_for_human"]
+    assert all("99999" not in t["issue"] for alt in plan["alternatives"] for t in alt["tradeoffs"])
+    eth = plan["alternatives"][0]
+    assert any("בארץ" in t["issue"] for t in eth["tradeoffs"])
+    narrative_decision = [d for d in result["decisions"] if d["decision_type"] == "final_narrative"][0]
+    assert narrative_decision["rejected_text"]
+
+
+def test_excluded_traveler_is_explained_in_everyone_travels_alternative():
+    keys = ["ATH:everyone_travels:-yael", "ETH:abroad_only"]
+    client = ScriptedClient(s4_script(keys))
+    result = run_workflow("s4", client, world=WORLD)
+
+    alt = result["trip_plan"]["alternatives"][0]
+    assert "yael" not in alt["traveler_ids"]
+    assert any(t["traveler_id"] == "yael" for t in alt["tradeoffs"])
+    assert_official(result)
+
+
+# --------------------------------------------------------------------------
+# Technical failures and budget
+# --------------------------------------------------------------------------
+
+
+def test_api_failure_stops_without_official_output(tmp_path):
+    client = ScriptedClient(happy_script(LogisticsProposal=[GeminiAPIError("503 after retries")]))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "technical_failure"
+    assert result["trip_plan"] is None and result["trace"] is None
+    assert write_outputs(result, tmp_path) == []
+    assert result["calls"][-1]["error"]["kind"] == "technical"
+
+
+def test_generation_budget_is_a_hard_stop():
+    client = ScriptedClient(happy_script())
+    result = run_workflow("s2", client, world=WORLD, max_generations=3)
+
+    assert result["outcome"] == "technical_failure"
+    assert result["generations_used"] == 3
+    assert len(client.calls) == 3
+
+
+# --------------------------------------------------------------------------
+# Communication boundaries
+# --------------------------------------------------------------------------
+
+
+def test_specialists_only_receive_orchestrator_filtered_context():
+    recommendation = {"traveler_id": "itai", "kind": "preference", "issue": "more nightlife",
+                      "suggestion": "add nightlife", "evidence": "wish"}
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[greedy_itinerary(), greedy_itinerary()],
+        TravelerReview=[review(recommendations=[recommendation]), review()],
+        RevisionDecision=[decision("revise_itinerary", adopted_recommendations=[0],
+                                   itinerary_dates=["2027-03-12"]), decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    second = [c for c in client.calls if c["title"] == "ItineraryProposal"][1]["context"]
+    assert "findings" not in str(second.keys())
+    adopted = [item for item in second["revision_feedback"] if item["code"] == "ADVOCATE_RECOMMENDATION"]
+    assert adopted and adopted[0]["suggestion"] == "add nightlife"
+    advocate_ctx = [c for c in client.calls if c["title"] == "TravelerReview"][0]["context"]
+    assert advocate_ctx["candidate_itinerary"]["participation_notes"] == []
+    assert result["outcome"] == "feasible"
+
+
+def test_only_the_gateway_calls_the_model():
+    callers = []
+    for path in (CODE_DIR / "orchestrator").glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and node.attr == "generate_json":
+                callers.append(path.name)
+    assert set(callers) == {"gateway.py"}
+
+
+def test_specialist_modules_do_not_import_the_orchestrator():
+    for path in (CODE_DIR / "agents").glob("*.py"):
+        assert "orchestrator" not in path.read_text(encoding="utf-8")

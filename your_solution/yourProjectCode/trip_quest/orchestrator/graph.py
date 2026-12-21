@@ -1,0 +1,744 @@
+"""LangGraph workflow of the Travel Orchestrator.
+
+Nodes are either orchestrator steps (Python controls plus constrained Gemini
+decisions) or specialist calls that go through ``SpecialistGateway``. All
+routing functions are plain Python over the workflow state: the model picks
+among legal actions, but it never chooses an edge directly.
+
+    START -> screen --feasible--> plan_brief ----+
+                    --infeasible-> select_alternatives
+                    --no options-> finalize      |
+    dispatch -> logistics_agent -> logistics_check -> itinerary_agent -> plan_check
+              -> traveler_advocate -> decide -> (specialist | plan_check | dispatch)
+    dispatch --no active track--> finalize -> END
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from typing import Any
+
+from langgraph.graph import END, START, StateGraph
+
+from trip_quest.contracts import RevisionRequest
+from trip_quest.costs import trip_dates
+from trip_quest.data_access import World
+from trip_quest.engine import validate_logistics, validate_plan
+from trip_quest.feasibility import screen_scenario
+from trip_quest.orchestrator import hebrew
+from trip_quest.orchestrator.contexts import (
+    brief_context,
+    revision_context,
+    revision_feedback,
+    schedulable_options,
+    selection_context,
+)
+from trip_quest.orchestrator.decisions import (
+    AlternativeSelection,
+    PlanningBrief,
+    RevisionDecision,
+    constrained_schema,
+)
+from trip_quest.orchestrator.events import agent_event, log_event
+from trip_quest.orchestrator.gateway import ContractFailure, SpecialistGateway, TechnicalFailure
+from trip_quest.orchestrator.routing import (
+    BUDGET_CODES,
+    allowed_actions,
+    blocking,
+    fingerprint,
+    is_meaningful,
+    logistics_fields,
+    needs_advocate,
+    owner,
+    signature,
+    strip_flagged_items,
+    violation_dates,
+)
+from trip_quest.orchestrator.state import MAX_ROUNDS, Track, VerifiedCandidate, WorkflowState
+
+MAX_ALTERNATIVES = 3
+LOGISTICS_FIELD_NAMES = ("destination", "transport", "lodging", "documents")
+
+
+@dataclass
+class Runtime:
+    world: World
+    gateway: SpecialistGateway
+    max_rounds: int = MAX_ROUNDS
+
+
+def _short(text: str, limit: int = 160) -> str:
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def _active(state: WorkflowState) -> Track:
+    return copy.deepcopy(state["tracks"][state["active_track"]])
+
+
+def _technical(exc: TechnicalFailure, track: str, round_number: int) -> dict[str, Any]:
+    return {
+        "outcome": "technical_failure",
+        "outcome_reason": f"{exc.agent}: {exc}",
+        "error": {"agent": exc.agent, "message": str(exc)},
+        "events": [
+            log_event(
+                "system",
+                f"Technical failure in {exc.agent}: {_short(str(exc), 300)}",
+                round_number,
+                track=track,
+            )
+        ],
+    }
+
+
+def _decision(
+    track: Track | None, decision_type: str, *, round_number: int | None = None, **fields: Any
+) -> dict[str, Any]:
+    record = {
+        "track": track.key if track else "scenario",
+        "round": round_number or (track.round if track else 1),
+        "decision_type": decision_type,
+    }
+    record.update(fields)
+    return record
+
+
+def build_graph(rt: Runtime):
+    world = rt.world
+    gateway = rt.gateway
+
+    # ------------------------------------------------------------------
+    # Scenario-level steps
+    # ------------------------------------------------------------------
+    def screen(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        screening = screen_scenario(scenario, world=world)
+        update: dict[str, Any] = {
+            "screening": screening,
+            "events": [
+                log_event(
+                    "engine_check",
+                    "Exhaustive feasibility screening: " + hebrew.screening_summary(screening, world),
+                    1,
+                    track="scenario",
+                    details=screening.summary(),
+                )
+            ],
+        }
+        if screening.verdict != "feasible" and len(screening.relaxed_options) < 2:
+            update["outcome"] = "unresolved"
+            update["outcome_reason"] = (
+                "No destination meets every hard constraint, and fewer than two "
+                "documented relaxations produce a valid plan."
+            )
+        return update
+
+    def plan_brief(state: WorkflowState) -> dict[str, Any]:
+        scenario, screening = state["scenario"], state["screening"]
+        feasible = screening.feasible_destinations
+        schema = constrained_schema(
+            "planning_brief", {("PlanningBrief", "destinations_to_consider"): feasible}
+        )
+        try:
+            brief = gateway.decide(
+                "planning_brief", brief_context(scenario, world, screening),
+                PlanningBrief, schema, track="main", round_number=1,
+            )
+            chosen = [item for item in dict.fromkeys(brief.destinations_to_consider) if item in feasible]
+            brief_data = brief.model_dump()
+            decided_by = "gemini"
+        except ContractFailure as exc:
+            chosen, brief_data, decided_by = [], {"rationale": str(exc)}, "python_fallback"
+        except TechnicalFailure as exc:
+            return _technical(exc, "main", 1)
+        if not chosen:
+            chosen = list(feasible)
+            decided_by = "python_fallback" if decided_by == "gemini" else decided_by
+        brief_data["destinations_to_consider"] = chosen
+        track = Track(
+            key="main",
+            relax=(),
+            traveler_ids=tuple(item["id"] for item in scenario["travelers"]),
+            destinations=tuple(chosen),
+            label="main plan",
+        )
+        summary = (
+            "פותח משימה: " + hebrew.screening_summary(screening, world)
+            + f". מבקש מסוכן הלוגיסטיקה הצעה ב-{', '.join(chosen)}"
+        )
+        return {
+            "brief": brief_data,
+            "mode": "plan",
+            "tracks": {"main": track},
+            "pending_options": [],
+            "decisions": [
+                _decision(track, "planning_brief", decided_by=decided_by,
+                          destinations=chosen, rationale=brief_data.get("rationale"))
+            ],
+            "events": [agent_event("travel_agent", "propose", summary, 1, track="main", recipient="logistics")],
+        }
+
+    def select_alternatives(state: WorkflowState) -> dict[str, Any]:
+        scenario, screening = state["scenario"], state["screening"]
+        options = screening.relaxed_options
+        keys = [item.key for item in options]
+        schema = constrained_schema(
+            "alternative_selection", {("AlternativeSelection", "selected_keys"): keys}
+        )
+        node = schema["properties"]["selected_keys"]
+        node["maxItems"] = min(MAX_ALTERNATIVES, len(keys))
+        try:
+            selection = gateway.decide(
+                "alternative_selection", selection_context(scenario, world, screening),
+                AlternativeSelection, schema, track="scenario", round_number=1,
+            )
+            chosen = [item for item in dict.fromkeys(selection.selected_keys) if item in keys]
+            rationale, decided_by = selection.rationale, "gemini"
+        except ContractFailure as exc:
+            chosen, rationale, decided_by = [], str(exc), "python_fallback"
+        except TechnicalFailure as exc:
+            return _technical(exc, "scenario", 1)
+        chosen = chosen[:MAX_ALTERNATIVES]
+        for key in keys:
+            if len(chosen) >= 2:
+                break
+            if key not in chosen:
+                chosen.append(key)
+                decided_by = "gemini+python_fill" if decided_by == "gemini" else decided_by
+        tracks = {key: _relaxed_track(screening, key) for key in chosen}
+        summary = (
+            "אין תוכנית שעומדת בכל האילוצים (חיפוש ממצה במנוע): "
+            + "; ".join(hebrew.violated_constraints(screening, scenario, world)[:3])
+            + f". בודק {len(chosen)} חלופות: {', '.join(chosen)}"
+        )
+        return {
+            "mode": "alternatives",
+            "tracks": tracks,
+            "pending_options": [key for key in keys if key not in chosen],
+            "selection": {"selected_keys": chosen, "rationale": rationale, "decided_by": decided_by},
+            "decisions": [
+                _decision(None, "alternative_selection", decided_by=decided_by,
+                          selected=chosen, rationale=rationale)
+            ],
+            "events": [agent_event("travel_agent", "propose", summary, 1, track="scenario", recipient="logistics")],
+        }
+
+    def _relaxed_track(screening: Any, key: str) -> Track:
+        option = next(item for item in screening.relaxed_options if item.key == key)
+        return Track(
+            key=key,
+            relax=tuple(option.relax),
+            traveler_ids=tuple(option.traveler_ids),
+            destinations=(option.destination,),
+            label=f"alternative {key}",
+        )
+
+    def dispatch(state: WorkflowState) -> dict[str, Any]:
+        tracks = state.get("tracks", {})
+        update: dict[str, Any] = {}
+        active = [key for key, track in tracks.items() if track.status == "active"]
+        if state.get("mode") == "alternatives" and not active:
+            approved = [key for key, track in tracks.items() if track.status == "approved"]
+            pending = list(state.get("pending_options", []))
+            if len(approved) < 2 and pending:
+                key = pending.pop(0)
+                update["tracks"] = {key: _relaxed_track(state["screening"], key)}
+                update["pending_options"] = pending
+                update["events"] = [
+                    log_event("decision", f"Replacement alternative {key} opened because fewer than two alternatives are approved.", 1, track=key)
+                ]
+                active = [key]
+        update["active_track"] = active[0] if active else None
+        return update
+
+    # ------------------------------------------------------------------
+    # Specialist steps
+    # ------------------------------------------------------------------
+    def _bounds(state: WorkflowState, track: Track) -> dict[str, Any]:
+        screening = state["screening"]
+        if track.is_relaxed:
+            option = next(item for item in screening.relaxed_options if item.key == track.key)
+            searches = {option.destination: option.search}
+        else:
+            searches = {key: screening.destinations[key] for key in track.destinations}
+        return {
+            key: {
+                "min_logistics_total_ils": search.min_total,
+                "cheapest_package_total_ils": search.witness_total,
+                "cheapest_package_per_traveler_ils": search.witness_per_traveler,
+            }
+            for key, search in searches.items()
+        }
+
+    def logistics_agent(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        pending = track.pending or {}
+        revising = pending.get("target") == "logistics"
+        try:
+            proposal = gateway.logistics(scenario, track, state["screening"], state.get("brief", {}), _bounds(state, track))
+        except TechnicalFailure as exc:
+            return _technical(exc, track.key, track.round)
+        except ContractFailure as exc:
+            track.contract_error = {"agent": "logistics", "message": str(exc)}
+            track.phase = "decide"
+            return {
+                "tracks": {track.key: track},
+                "events": [
+                    agent_event("travel_agent", "veto", f"תשובת סוכן הלוגיסטיקה נדחתה כי לא עמדה בחוזה: {_short(str(exc), 120)}",
+                                track.round, track=track.key, recipient="logistics")
+                ],
+            }
+        events = [
+            agent_event("logistics", "revise" if revising else "propose",
+                        hebrew.logistics_summary(proposal, world), track.round, track=track.key, recipient="travel_agent")
+        ]
+        previous = track.logistics
+        if revising and previous is not None and proposal.destination == previous.destination:
+            kept = [name for name in pending.get("preserve_fields", []) if name in ("transport", "lodging", "documents")]
+            restored = [name for name in kept if getattr(proposal, name) != getattr(previous, name)]
+            if restored:
+                proposal = proposal.model_copy(update={name: getattr(previous, name) for name in restored})
+                events.append(log_event("decision", f"Orchestrator restored preserved logistics fields: {', '.join(restored)}",
+                                        track.round, track=track.key))
+        if previous is None or proposal.destination != previous.destination:
+            track.itinerary = None
+        track.logistics = proposal
+        track.logistics_fingerprints = track.logistics_fingerprints + [fingerprint(proposal)]
+        track.contract_error = None
+        track.plan_report = None
+        track.review = None
+        track.veto_status, track.veto_note = "none", None
+        track.pending = None
+        track.phase = "check_logistics"
+        return {"tracks": {track.key: track}, "events": events}
+
+    def logistics_check(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        report = validate_logistics(scenario, track.logistics, world=world, relax=list(track.relax))
+        track.logistics_report = report
+        events = [
+            log_event("engine_check", "Logistics validation: " + ("passed" if report.passed else "failed"),
+                      track.round, track=track.key, details=report.model_dump())
+        ]
+        if not report.passed:
+            track.blocking_signatures = track.blocking_signatures + [signature(report.violations)]
+            track.phase = "decide"
+            events.append(
+                agent_event("travel_agent", "veto", hebrew.veto_summary(report.violations, scenario, report),
+                            track.round, track=track.key, recipient="logistics")
+            )
+        else:
+            events.append(log_event("decision", hebrew.logistics_locked_summary(report), track.round, track=track.key))
+            track.phase = "check_plan" if track.itinerary is not None else "itinerary"
+        return {"tracks": {track.key: track}, "events": events}
+
+    def itinerary_agent(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        pending = track.pending or {}
+        revising = pending.get("target") == "itinerary" and track.itinerary is not None
+        try:
+            proposal = gateway.itinerary(scenario, track, state.get("brief", {}))
+        except TechnicalFailure as exc:
+            return _technical(exc, track.key, track.round)
+        except ContractFailure as exc:
+            track.contract_error = {"agent": "itinerary", "message": str(exc)}
+            track.phase = "decide"
+            return {
+                "tracks": {track.key: track},
+                "events": [
+                    agent_event("travel_agent", "veto", f"תשובת סוכן המסלול נדחתה כי לא עמדה בחוזה: {_short(str(exc), 120)}",
+                                track.round, track=track.key, recipient="itinerary")
+                ],
+            }
+        events = [
+            agent_event("itinerary", "revise" if revising else "propose",
+                        hebrew.itinerary_summary(proposal), track.round, track=track.key, recipient="travel_agent")
+        ]
+        if revising:
+            proposal, restored = _restore_preserved_days(track.itinerary, proposal, pending.get("preserve_dates", []))
+            if restored:
+                events.append(log_event("decision", f"Orchestrator kept the approved days unchanged: {', '.join(restored)}",
+                                        track.round, track=track.key))
+            track.restored_preserved = restored
+        track.itinerary = proposal
+        track.itinerary_fingerprints = track.itinerary_fingerprints + [fingerprint(proposal)]
+        track.contract_error = None
+        track.pending = None
+        track.phase = "check_plan"
+        return {"tracks": {track.key: track}, "events": events}
+
+    def plan_check(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        report = validate_plan(scenario, track.logistics, track.itinerary, world=world, relax=list(track.relax))
+        track.plan_report = report
+        track.veto_status, track.veto_note = "none", None
+        events = [
+            log_event("engine_check", "Full plan validation: " + ("passed" if report.passed else "failed"),
+                      track.round, track=track.key, details=report.model_dump())
+        ]
+        if report.passed:
+            if is_meaningful(track.itinerary, scenario, track.traveler_ids):
+                track.best_verified = VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+        else:
+            track.blocking_signatures = track.blocking_signatures + [signature(report.violations)]
+            events.append(
+                agent_event("travel_agent", "veto", hebrew.veto_summary(report.violations, scenario, report),
+                            track.round, track=track.key, recipient="itinerary")
+            )
+        if needs_advocate(report) and track.advocate_round != track.round:
+            track.phase = "review"
+        else:
+            track.phase = "decide"
+        return {"tracks": {track.key: track}, "events": events}
+
+    def traveler_advocate(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        track.advocate_round = track.round
+        track.phase = "decide"
+        try:
+            review, status, note = gateway.advocate(scenario, track)
+        except TechnicalFailure as exc:
+            return _technical(exc, track.key, track.round)
+        except ContractFailure as exc:
+            track.review, track.veto_status, track.veto_note = None, "none", None
+            return {
+                "tracks": {track.key: track},
+                "events": [
+                    log_event("decision", f"Advocate review rejected (contract): {_short(str(exc), 200)}",
+                              track.round, track=track.key)
+                ],
+            }
+        track.review, track.veto_status, track.veto_note = review, status, note
+        summary = hebrew.advocate_summary(review, status, scenario)
+        if review.veto is not None:
+            events = [agent_event("traveler_advocate", "veto", summary, track.round, track=track.key, recipient="travel_agent")]
+            if status == "rejected":
+                events.append(log_event("decision", f"Unsupported advocate veto rejected: {note}", track.round, track=track.key))
+        elif track.plan_report.passed:
+            events = [agent_event("traveler_advocate", "approve", summary, track.round, track=track.key, recipient="travel_agent")]
+        else:
+            events = [log_event("review", "Advocate review without veto: " + summary, track.round, track=track.key)]
+        return {"tracks": {track.key: track}, "events": events}
+
+    # ------------------------------------------------------------------
+    # Orchestrator decision after every check
+    # ------------------------------------------------------------------
+    def decide(state: WorkflowState) -> dict[str, Any]:
+        scenario = state["scenario"]
+        track = _active(state)
+        decided_round = track.round
+        report = track.plan_report
+        strip_result = None
+        if (
+            report is not None
+            and not report.passed
+            and track.contract_error is None
+            and track.itinerary is not None
+            and track.strip_round != track.round
+        ):
+            result = strip_flagged_items(world, scenario, track.logistics, track.itinerary, report.violations, track.relax)
+            if result is not None and is_meaningful(result[0], scenario, track.traveler_ids):
+                strip_result = result
+        allowed = allowed_actions(track, max_rounds=rt.max_rounds, strip_available=strip_result is not None)
+        thin = report is not None and report.passed and not is_meaningful(track.itinerary, scenario, track.traveler_ids)
+        if thin:
+            if "revise_itinerary" in allowed:
+                allowed = ["revise_itinerary"]
+            elif track.best_verified is not None:
+                allowed = ["revert_to_verified", "approve"]
+
+        recommendations = track.review.recommendations if track.review is not None else []
+        decision_fields: dict[str, Any] = {"allowed": allowed}
+        if len(allowed) == 1:
+            choice = RevisionDecision(action=allowed[0], rationale="Only one action is allowed by the orchestrator rules.")
+            decided_by = "python_rule"
+        else:
+            limits: dict[tuple[str, str], list[Any]] = {
+                ("RevisionDecision", "action"): allowed,
+                ("RevisionDecision", "itinerary_dates"): trip_dates(scenario),
+                ("RevisionDecision", "logistics_fields"): [
+                    name for name in LOGISTICS_FIELD_NAMES if name != "destination" or len(track.destinations) > 1
+                ],
+            }
+            if recommendations:
+                limits[("RevisionDecision", "adopted_recommendations")] = list(range(len(recommendations)))
+            context = revision_context(
+                scenario, world, track, allowed, state.get("decisions", []), rt.max_rounds,
+                strip_result[1] if strip_result else None,
+            )
+            context["advocate_review_is_for_current_candidate"] = track.advocate_round == track.round and track.review is not None
+            try:
+                choice = gateway.decide(
+                    "revision_decision", context, RevisionDecision,
+                    constrained_schema("revision_decision", limits),
+                    track=track.key, round_number=track.round,
+                )
+                decided_by = "gemini"
+            except TechnicalFailure as exc:
+                return _technical(exc, track.key, track.round)
+            except ContractFailure as exc:
+                choice = RevisionDecision(action=allowed[0], rationale=f"Fallback after invalid decision: {_short(str(exc), 200)}")
+                decided_by = "python_fallback"
+            if choice.action not in allowed:
+                choice = RevisionDecision(action=allowed[0], rationale="Model chose an action outside the allowed set.")
+                decided_by = "python_fallback"
+        decision_fields.update(action=choice.action, decided_by=decided_by, rationale=choice.rationale)
+
+        events: list[dict[str, Any]] = []
+        action = choice.action
+        if action == "approve":
+            track.approved = VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+            track.status, track.phase = "approved", "done"
+            summary = hebrew.approve_summary(report, track.relax)
+            if track.veto_status == "rejected":
+                summary += "; הווטו של סוכן המטיילים נדחה כי המנוע לא מצא הפרה תואמת"
+            events.append(agent_event("travel_agent", "approve", summary, track.round, track=track.key))
+        elif action == "revert_to_verified":
+            best = track.best_verified
+            track.logistics, track.itinerary, track.plan_report = best.logistics, best.itinerary, best.report
+            track.approved = best
+            track.status, track.phase = "approved", "done"
+            events.append(
+                agent_event("travel_agent", "approve",
+                            f"חוזר למועמד שאומת בסבב {best.round}: " + hebrew.approve_summary(best.report, track.relax),
+                            track.round, track=track.key)
+            )
+        elif action == "escalate":
+            track.status, track.phase = "unresolved", "done"
+            reason = (
+                hebrew.veto_summary(report.violations, scenario, report)
+                if report is not None and not report.passed
+                else (track.contract_error or {}).get("message", "אין מועמד מאומת")
+            )
+            events.append(
+                agent_event("travel_agent", "escalate",
+                            f"עוצר את המסלול '{track.key}' אחרי {track.round} סבבים בלי מועמד מאומת: {_short(reason, 140)}",
+                            track.round, track=track.key)
+            )
+        elif action == "strip_flagged_items":
+            repaired, changes = strip_result
+            track.itinerary = repaired
+            track.itinerary_fingerprints = track.itinerary_fingerprints + [fingerprint(repaired)]
+            track.strip_round = track.round
+            track.phase = "check_plan"
+            decision_fields["changes"] = changes
+            events.append(
+                agent_event("travel_agent", "revise",
+                            f"תיקון בהסרה בלבד של מה שהמנוע סימן ({len(changes)} שינויים), ובדיקה מחדש",
+                            track.round, track=track.key)
+            )
+        elif action == "revise_itinerary":
+            events.append(_route_itinerary_revision(scenario, track, choice, recommendations, decision_fields))
+        elif action == "revise_logistics":
+            events.append(_route_logistics_revision(scenario, track, choice, recommendations, decision_fields))
+        events.insert(0, log_event("decision", f"Decision: {action} ({decided_by})", decided_round, track=track.key,
+                                   details=decision_fields))
+        return {
+            "tracks": {track.key: track},
+            "decisions": [_decision(track, "revision_decision", round_number=decided_round, **decision_fields)],
+            "events": events,
+        }
+
+    def _adopted(recommendations: list[Any], indexes: list[int]) -> list[dict[str, Any]]:
+        valid = [index for index in dict.fromkeys(indexes) if 0 <= index < len(recommendations)]
+        return [
+            {
+                "code": "ADVOCATE_RECOMMENDATION",
+                "owner": "itinerary",
+                "message": recommendations[index].issue,
+                "suggestion": recommendations[index].suggestion,
+                "evidence": recommendations[index].evidence,
+                "traveler_ids": [recommendations[index].traveler_id] if recommendations[index].traveler_id else [],
+            }
+            for index in valid
+        ]
+
+    def _feedback(scenario: dict[str, Any], track: Track) -> list[dict[str, Any]]:
+        if track.contract_error is not None:
+            return [{"code": "CONTRACT_ERROR", "owner": track.contract_error["agent"],
+                     "message": track.contract_error["message"]}]
+        if track.plan_report is not None:
+            options = schedulable_options(world, scenario, track.logistics)
+            return revision_feedback(scenario, track.plan_report, track.itinerary, options)
+        if track.logistics_report is not None:
+            return revision_feedback(scenario, track.logistics_report, None)
+        return []
+
+    def _route_itinerary_revision(
+        scenario: dict[str, Any], track: Track, choice: RevisionDecision,
+        recommendations: list[Any], fields: dict[str, Any],
+    ) -> dict[str, Any]:
+        all_dates = trip_dates(scenario)
+        report = track.plan_report
+        required: set[str] = set()
+        codes: list[str] = []
+        if report is not None and track.itinerary is not None:
+            for violation in blocking(report.violations):
+                if owner(violation) in {"itinerary", "budget"}:
+                    required.update(violation_dates(violation, track.itinerary, scenario))
+                    codes.append(violation.code)
+            if any(item.code in BUDGET_CODES for item in blocking(report.violations)) and not required:
+                required.update(all_dates)
+        chosen = {date for date in choice.itinerary_dates if date in all_dates}
+        dates = sorted(required | chosen)
+        if track.itinerary is None or track.contract_error is not None or not dates:
+            dates = list(all_dates)
+        preserve = [date for date in all_dates if date not in dates]
+        new_round = track.round + 1
+        reason = (
+            "hard violations: " + ", ".join(dict.fromkeys(codes)) if codes
+            else "contract error" if track.contract_error is not None
+            else "orchestrator improvement request"
+        )
+        request = RevisionRequest(
+            target="itinerary",
+            requested_by="orchestrator",
+            reason=reason,
+            affected_fields=["days"],
+            violation_codes=list(dict.fromkeys(codes)),
+            round=new_round,
+        )
+        feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
+        track.pending = {
+            "target": "itinerary",
+            "revision_request": request.model_dump(),
+            "feedback": feedback,
+            "instructions": choice.instructions,
+            "dates": dates,
+            "preserve_dates": preserve,
+        }
+        track.round = new_round
+        track.phase = "itinerary"
+        fields.update(dates=dates, preserve_dates=preserve, feedback_items=len(feedback))
+        reason_he = "הפרות קשיחות" if codes else "שיפור לפי המלצות" if not track.contract_error else "תשובה לא תקינה"
+        return agent_event("travel_agent", "revise", hebrew.revise_summary("itinerary", dates, reason_he),
+                           new_round, track=track.key, recipient="itinerary")
+
+    def _route_logistics_revision(
+        scenario: dict[str, Any], track: Track, choice: RevisionDecision,
+        recommendations: list[Any], fields: dict[str, Any],
+    ) -> dict[str, Any]:
+        source = track.plan_report or track.logistics_report
+        violations = blocking(source.violations) if source is not None else []
+        required = [name for name in logistics_fields(violations) if name in LOGISTICS_FIELD_NAMES]
+        chosen = [name for name in choice.logistics_fields if name in LOGISTICS_FIELD_NAMES]
+        if len(track.destinations) < 2:
+            chosen = [name for name in chosen if name != "destination"]
+        affected = list(dict.fromkeys(required + chosen)) or ["lodging"]
+        preserve = [name for name in LOGISTICS_FIELD_NAMES if name not in affected]
+        codes = list(dict.fromkeys(item.code for item in violations))
+        new_round = track.round + 1
+        request = RevisionRequest(
+            target="logistics",
+            requested_by="orchestrator",
+            reason="hard violations: " + ", ".join(codes) if codes else "orchestrator improvement request",
+            affected_fields=affected,
+            violation_codes=codes,
+            round=new_round,
+            preserve_fields=preserve,
+        )
+        feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
+        track.pending = {
+            "target": "logistics",
+            "revision_request": request.model_dump(),
+            "feedback": feedback,
+            "instructions": choice.instructions,
+            "preserve_fields": preserve,
+        }
+        track.round = new_round
+        track.phase = "logistics"
+        fields.update(logistics_fields=affected, preserve_fields=preserve, feedback_items=len(feedback))
+        reason_he = "הפרות קשיחות" if codes else "שיפור לפי המלצות"
+        return agent_event("travel_agent", "revise", hebrew.revise_summary("logistics", affected, reason_he),
+                           new_round, track=track.key, recipient="logistics")
+
+    def finalize(state: WorkflowState) -> dict[str, Any]:
+        from trip_quest.orchestrator.assembly import finalize_outputs
+
+        return finalize_outputs(state, world, gateway)
+
+    # ------------------------------------------------------------------
+    # Routing (pure Python)
+    # ------------------------------------------------------------------
+    def failed(state: WorkflowState) -> bool:
+        return state.get("outcome") == "technical_failure"
+
+    def after_screen(state: WorkflowState) -> str:
+        if state.get("outcome"):
+            return "finalize"
+        return "plan_brief" if state["screening"].verdict == "feasible" else "select_alternatives"
+
+    def after_setup(state: WorkflowState) -> str:
+        return "finalize" if failed(state) else "dispatch"
+
+    def after_dispatch(state: WorkflowState) -> str:
+        return "logistics_agent" if state.get("active_track") else "finalize"
+
+    def by_phase(state: WorkflowState) -> str:
+        if failed(state):
+            return "finalize"
+        phase = state["tracks"][state["active_track"]].phase
+        return {
+            "logistics": "logistics_agent",
+            "check_logistics": "logistics_check",
+            "itinerary": "itinerary_agent",
+            "check_plan": "plan_check",
+            "review": "traveler_advocate",
+            "decide": "decide",
+            "done": "dispatch",
+        }[phase]
+
+    graph = StateGraph(WorkflowState)
+    for name, fn in [
+        ("screen", screen),
+        ("plan_brief", plan_brief),
+        ("select_alternatives", select_alternatives),
+        ("dispatch", dispatch),
+        ("logistics_agent", logistics_agent),
+        ("logistics_check", logistics_check),
+        ("itinerary_agent", itinerary_agent),
+        ("plan_check", plan_check),
+        ("traveler_advocate", traveler_advocate),
+        ("decide", decide),
+        ("finalize", finalize),
+    ]:
+        graph.add_node(name, fn)
+    graph.add_edge(START, "screen")
+    graph.add_conditional_edges("screen", after_screen, ["plan_brief", "select_alternatives", "finalize"])
+    graph.add_conditional_edges("plan_brief", after_setup, ["dispatch", "finalize"])
+    graph.add_conditional_edges("select_alternatives", after_setup, ["dispatch", "finalize"])
+    graph.add_conditional_edges("dispatch", after_dispatch, ["logistics_agent", "finalize"])
+    phase_targets = ["logistics_agent", "logistics_check", "itinerary_agent", "plan_check",
+                     "traveler_advocate", "decide", "dispatch", "finalize"]
+    for name in ["logistics_agent", "logistics_check", "itinerary_agent", "plan_check", "traveler_advocate", "decide"]:
+        graph.add_conditional_edges(name, by_phase, phase_targets)
+    graph.add_edge("finalize", END)
+    return graph.compile()
+
+
+def _restore_preserved_days(previous: Any, proposal: Any, preserve_dates: list[str]) -> tuple[Any, list[str]]:
+    """Keep preserved dates exactly as they were approved for revision."""
+
+    keep = set(preserve_dates)
+    before = {day.date: day for day in previous.days}
+    days, restored = [], []
+    for day in proposal.days:
+        if day.date in keep and day.date in before:
+            if day != before[day.date]:
+                restored.append(day.date)
+            days.append(before[day.date])
+        else:
+            days.append(day)
+    present = {day.date for day in days}
+    for date in sorted(keep - present):
+        if date in before:
+            days.append(before[date])
+            restored.append(date)
+    days.sort(key=lambda day: day.date)
+    return proposal.model_copy(update={"days": days}), sorted(restored)

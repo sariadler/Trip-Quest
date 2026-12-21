@@ -81,6 +81,37 @@ Set-Location your_solution\yourProjectCode
 .\.venv\Scripts\python.exe -m trip_quest.run_agent --agent logistics --input ..\stage3-agents\logistics-agent\test_input.json --assemble-only
 ```
 
+## Stage 4: Travel Orchestrator
+
+Stage 4 adds a LangGraph workflow (`trip_quest/orchestrator/`) that integrates the three specialists:
+
+| Module | Purpose |
+|---|---|
+| `feasibility.py` | Exhaustive, deterministic search for a valid logistics package per destination, and minimal relaxations when none exists |
+| `orchestrator/graph.py` | LangGraph `StateGraph`: nodes, conditional routing, bounded revision rounds, terminal states |
+| `orchestrator/gateway.py` | The only channel to the specialists and Gemini; hard generation budget; call records |
+| `orchestrator/routing.py` | Legal actions per state, violation ownership, remove-only repair, repetition detection |
+| `orchestrator/contexts.py` | Filtered contexts for each specialist and each orchestrator decision |
+| `orchestrator/decisions.py` | Constrained Gemini decision contracts; the prompt lives in `stage4-travel-agent/travel-agent.md` |
+| `orchestrator/assembly.py` | Official plan or escalation package, grounded Hebrew text with deterministic fallbacks |
+| `orchestrator/runner.py`, `run_trip.py` | Run a scenario, write outputs and evidence |
+
+Offline screening only (no Gemini call):
+
+```powershell
+Set-Location your_solution\yourProjectCode
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s2
+```
+
+Live run of one scenario, or of all four, with a shared generation budget:
+
+```powershell
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s2 --live --max-generations 25 --evidence-dir ..\stage4-travel-agent\evidence\live
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --all --live --max-generations 80 --evidence-dir ..\stage4-travel-agent\evidence\live
+```
+
+Official files are written to `your_solution/outputs/` only for a `feasible` or `infeasible` outcome. A technical failure or an unresolved negotiation writes no official file; the evidence folder still records what happened.
+
 Official output validation, from the repository root:
 
 ```powershell

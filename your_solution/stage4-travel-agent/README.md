@@ -1,2 +1,3 @@
-שלב 4: מכניסים כאן `travel-agent.md` (סוכן הנסיעות), `flow.md` או `flow.png` (תרשים זרימה) ו-`rules.md` (עצירה, פסילה ופנייה לאדם). בכל קובץ יש תבנית.
-הסוכנים לא מדברים זה עם זה: כל ההודעות עוברות דרך סוכן הנסיעות, וכל הודעה מופיעה ביומן הריצה (`trace`).
+Stage 4: the Travel Agent (orchestrator) is defined in `travel-agent.md`, its flow in `flow.md`, and its stopping, veto and escalation rules in `rules.md`.
+Agents never talk to each other: every message goes through the Travel Agent, and every agent action appears in the run trace (`trace`).
+Live run evidence is stored under `evidence/`.
