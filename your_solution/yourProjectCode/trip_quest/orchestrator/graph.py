@@ -29,6 +29,7 @@ from trip_quest.feasibility import screen_scenario
 from trip_quest.orchestrator import hebrew
 from trip_quest.orchestrator.contexts import (
     brief_context,
+    logistics_cost_comparison,
     revision_context,
     revision_feedback,
     schedulable_options,
@@ -433,6 +434,7 @@ def build_graph(rt: Runtime):
         scenario = state["scenario"]
         track = _active(state)
         decided_round = track.round
+        bounds = _bounds(state, track)
         report = track.plan_report
         strip_result = None
         if (
@@ -470,7 +472,7 @@ def build_graph(rt: Runtime):
                 limits[("RevisionDecision", "adopted_recommendations")] = list(range(len(recommendations)))
             context = revision_context(
                 scenario, world, track, allowed, state.get("decisions", []), rt.max_rounds,
-                strip_result[1] if strip_result else None,
+                strip_result[1] if strip_result else None, bounds,
             )
             context["advocate_review_is_for_current_candidate"] = track.advocate_round == track.round and track.review is not None
             try:
@@ -536,7 +538,7 @@ def build_graph(rt: Runtime):
         elif action == "revise_itinerary":
             events.append(_route_itinerary_revision(scenario, track, choice, recommendations, decision_fields))
         elif action == "revise_logistics":
-            events.append(_route_logistics_revision(scenario, track, choice, recommendations, decision_fields))
+            events.append(_route_logistics_revision(scenario, track, choice, recommendations, decision_fields, bounds))
         events.insert(0, log_event("decision", f"Decision: {action} ({decided_by})", decided_round, track=track.key,
                                    details=decision_fields))
         return {
@@ -565,7 +567,7 @@ def build_graph(rt: Runtime):
                      "message": track.contract_error["message"]}]
         if track.plan_report is not None:
             options = schedulable_options(world, scenario, track.logistics)
-            return revision_feedback(scenario, track.plan_report, track.itinerary, options)
+            return revision_feedback(scenario, track.plan_report, track.itinerary, options, world)
         if track.logistics_report is not None:
             return revision_feedback(scenario, track.logistics_report, None)
         return []
@@ -622,7 +624,7 @@ def build_graph(rt: Runtime):
 
     def _route_logistics_revision(
         scenario: dict[str, Any], track: Track, choice: RevisionDecision,
-        recommendations: list[Any], fields: dict[str, Any],
+        recommendations: list[Any], fields: dict[str, Any], bounds: dict[str, Any],
     ) -> dict[str, Any]:
         source = track.plan_report or track.logistics_report
         violations = blocking(source.violations) if source is not None else []
@@ -644,6 +646,9 @@ def build_graph(rt: Runtime):
             preserve_fields=preserve,
         )
         feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
+        comparison = logistics_cost_comparison(track, bounds)
+        if comparison and any(code in BUDGET_CODES for code in codes):
+            feedback.append({"code": "LOGISTICS_COST_SHARE", "owner": "logistics", **comparison})
         track.pending = {
             "target": "logistics",
             "revision_request": request.model_dump(),

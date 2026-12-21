@@ -84,7 +84,7 @@ planning_brief:
 
 revision_decision:
 - allowed_actions lists what you may choose. rounds_left_after_this tells how many correction rounds remain.
-- With blocking violations: send them to their owner. Choose revise_itinerary for itinerary-owned violations and revise_logistics for logistics-owned ones. For budget violations prefer revise_itinerary (cut paid participations) unless lodging or transport is the cause. Choose strip_flagged_items when strip_preview shows a small change that keeps a good plan, when the same violations repeat, or when no correction round is left. Choose revert_to_verified when an earlier verified candidate is better than continuing. Choose escalate only when nothing else is allowed or sensible.
+- With blocking violations: send them to their owner. Choose revise_itinerary for itinerary-owned violations and revise_logistics for logistics-owned ones. For budget violations, compare logistics_cost_vs_cheapest_valid_package: if the current logistics leaves a capped traveler or the group little room and a cheaper valid package exists, choose revise_logistics with lodging or transport; otherwise choose revise_itinerary to cut paid participations. Choose strip_flagged_items when strip_preview shows a small change that keeps a good plan, when the same violations repeat, or when no correction round is left. Choose revert_to_verified when an earlier verified candidate is better than continuing. Choose escalate only when nothing else is allowed or sensible.
 - Without blocking violations: approve unless one more round is clearly worth it, for example a traveler with no activity on a full day, an unmet wish that schedulable_options_by_date can satisfy, or heavy repetition. A revision can introduce new violations, so do not revise for small gains.
 - itinerary_dates: the dates the Itinerary Agent may change. Python adds the dates of every violation automatically. For an improvement, name only the dates where the change happens.
 - logistics_fields: the fields the Logistics Agent may change.
@@ -98,7 +98,7 @@ alternative_selection:
 - rationale: one or two sentences.
 
 final_narrative:
-- For each plan in plans, write tradeoffs in simple Hebrew: traveler_id, issue, decision, reason, and covers (the observation codes from observations_to_cover that the entry explains). Cover every code at least once. Keep each field to one short sentence.
+- For each plan in plans, write tradeoffs in simple Hebrew: traveler_id, issue, decision, reason, and covers (the observation codes from observations_to_cover that the entry explains). Cover every code at least once; observations_to_cover includes unmet wishes, participation gaps, relaxations and excluded travelers. Keep each field to one short sentence.
 - Use only facts from that plan's fact sheet. Every number, date and time you write must appear in it. advocate_tradeoff_suggestions_unverified are ideas only; do not copy their numbers unless the fact sheet has the same number.
 - If question_required is true, question_for_human is one clear Hebrew question to Noa that ends with a single question mark and names each alternative by destination and the constraint it relaxes. Otherwise set it to null.
 <!-- END_ORCHESTRATOR_PROMPT -->

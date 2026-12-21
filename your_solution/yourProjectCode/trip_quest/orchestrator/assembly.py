@@ -61,6 +61,11 @@ def _required_tradeoffs(
         draft = hebrew.wish_tradeoff(violation.code, scenario, world, candidate.logistics, facts)
         if draft is not None and violation.code not in {code for code, _ in required}:
             required.append((violation.code, draft))
+    participation = participation_facts(world, scenario, candidate.itinerary, candidate.logistics.traveler_ids)
+    for traveler_id, item in participation["per_traveler"].items():
+        draft = hebrew.participation_tradeoff(traveler_id, item, scenario, candidate.report)
+        if draft is not None:
+            required.append((f"PARTICIPATION_{traveler_id.upper()}", draft))
     if track.is_relaxed:
         option = next(item for item in screening.relaxed_options if item.key == track.key)
         required.extend(hebrew.relaxation_tradeoffs(option, candidate.report, scenario, world, screening))

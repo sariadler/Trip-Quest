@@ -277,6 +277,40 @@ def wish_tradeoff(
     return None
 
 
+def participation_tradeoff(
+    traveler_id: str,
+    facts: dict[str, Any],
+    scenario: dict[str, Any],
+    report: ValidationReport,
+) -> dict[str, str] | None:
+    """Tradeoff for a traveler with a full day without activity or heavy repetition."""
+
+    missing = facts["full_days_without_activity"]
+    repeated = {key: value for key, value in facts["repeated_activities"].items() if value > 2}
+    if not missing and not repeated:
+        return None
+    who = name_of(scenario, traveler_id)
+    issues = []
+    if missing:
+        issues.append(f"ל{who} אין פעילות ב-{', '.join(missing)}")
+    for activity_id, count in repeated.items():
+        issues.append(f"{who} משתתף/ת ב-{activity_id} {count} פעמים")
+    budget = report.computed_budget
+    cap = next(t["personal_budget_ils"] for t in scenario["travelers"] if t["id"] == traveler_id)
+    if cap is not None and budget is not None:
+        reason = f"העלות האישית המאומתת של {who} היא {budget.per_traveler[traveler_id]} ₪ מתוך תקרה של {cap} ₪"
+    elif budget is not None:
+        reason = f"העלות המאומתת של התוכנית היא {budget.total} ₪ מתוך תקציב של {scenario['group_budget_ils']} ₪"
+    else:
+        reason = "זו התוכנית שעברה את כל הבדיקות הקשיחות"
+    return {
+        "traveler_id": traveler_id,
+        "issue": "; ".join(issues),
+        "decision": f"{who} משתתף/ת ב-{facts['activities']} פעילויות בתוכנית המאושרת",
+        "reason": reason,
+    }
+
+
 def relaxation_tradeoffs(
     option: RelaxedOption,
     report: ValidationReport,

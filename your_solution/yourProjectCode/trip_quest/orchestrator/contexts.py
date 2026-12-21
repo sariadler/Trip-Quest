@@ -242,16 +242,27 @@ def revision_feedback(
     report: ValidationReport,
     itinerary: ItineraryProposal | None,
     options: dict[str, list[dict]] | None = None,
+    world: World | None = None,
 ) -> list[dict[str, Any]]:
     """Exact, verified feedback for every blocking violation."""
 
     index = _option_index(options or {})
     travelers = _travelers(scenario)
     budget = report.computed_budget
+    paid: dict[str, list[dict[str, Any]]] = {}
+    for day in itinerary.days if itinerary else []:
+        for item in day.items:
+            price = (world.activities.get(item.activity_id) or {}).get("price_pp", 0) if world else 0
+            if price > 0:
+                for traveler_id in item.traveler_ids:
+                    paid.setdefault(traveler_id, []).append(
+                        {"date": day.date, "activity_id": item.activity_id, "price_pp": price}
+                    )
     feedback = []
     for violation in blocking(report.violations):
         dates = violation_dates(violation, itinerary, scenario) if itinerary else []
         hint = ""
+        extra: dict[str, Any] = {}
         code = violation.code
         if code in {"ACTIVITY_CLOSED_DAY", "ACTIVITY_HOURS", "ACTIVITY_DURATION", "ARRIVAL_WINDOW", "DEPARTURE_WINDOW"}:
             windows = []
@@ -273,10 +284,20 @@ def revision_feedback(
             traveler_id = violation.traveler_ids[0]
             cap = travelers[traveler_id]["personal_budget_ils"]
             over = budget.per_traveler[traveler_id] - cap
-            hint = f"{traveler_id} is {over} ILS over the personal cap {cap}; remove {traveler_id} from paid items worth at least {over} ILS."
+            activity_cost = sum(item["price_pp"] for item in paid.get(traveler_id, []))
+            hint = (
+                f"{traveler_id} is {over} ILS over the personal cap {cap}. Of {budget.per_traveler[traveler_id]} ILS, "
+                f"{budget.per_traveler[traveler_id] - activity_cost} ILS is logistics and {activity_cost} ILS is the paid "
+                f"participations listed in paid_participations; remove {traveler_id} from paid items worth at least {over} ILS."
+            )
+            extra = {"paid_participations": paid.get(traveler_id, [])}
         elif code == "GROUP_BUDGET" and budget:
             over = budget.total - scenario["group_budget_ils"]
-            hint = f"The plan is {over} ILS over the group budget; cut paid participations worth at least {over} ILS."
+            activities = budget.by_category.activities
+            hint = (
+                f"The plan is {over} ILS over the group budget. Activities cost {activities} ILS and logistics "
+                f"{budget.total - activities} ILS; cut paid participations worth at least {over} ILS."
+            )
         elif code == "HOTEL_STEPS":
             hint = "Move that traveler to a hotel whose not_allowed_for_travelers does not list them."
         feedback.append(
@@ -289,6 +310,7 @@ def revision_feedback(
                 "item_ids": list(violation.item_ids),
                 "dates": dates,
                 "fix_hint": hint,
+                **extra,
             }
         )
     return feedback
@@ -311,6 +333,14 @@ def itinerary_context(
     ctx = build_itinerary_context(payload)
     ctx.pop("logistics_validation", None)
     options = schedulable_options(world, scenario, track.logistics)
+    remaining = ctx["remaining_personal_budget_ils"] or {}
+    for day_options in options.values():
+        for option in day_options:
+            option["price_exceeds_remaining_personal_budget_for"] = [
+                traveler_id
+                for traveler_id in option["allowed_travelers"]
+                if remaining.get(traveler_id) is not None and option["price_pp"] > remaining[traveler_id]
+            ]
     ctx["schedulable_options_by_date"] = options
     ctx["spend_limits"] = {
         "remaining_group_budget_ils": ctx["remaining_group_budget_ils"],
@@ -327,6 +357,8 @@ def itinerary_context(
         "schedulable_options_by_date lists every activity that fits a date. Use only those, "
         "start between earliest_start and latest_start, and end by must_end_by.",
         "Only travelers in allowed_travelers may join that option on that date.",
+        "Paid participations add up per traveler; the sum for each capped traveler must stay within "
+        "remaining_personal_budget_ils, and the sum for all travelers within remaining_group_budget_ils.",
         "If this is a revision, change only dates_to_change; every other date is preserved by the orchestrator.",
         "participation_notes are not used for any official figure.",
     ]
@@ -399,6 +431,24 @@ def _candidate_summary(world: World, track: Any) -> dict[str, Any]:
     }
 
 
+def logistics_cost_comparison(track: Any, bounds: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Verified logistics cost of the candidate next to the cheapest valid package."""
+
+    report = track.logistics_report
+    if not bounds or track.logistics is None or report is None or report.computed_budget is None:
+        return None
+    cheapest = bounds.get(track.logistics.destination)
+    if not cheapest:
+        return None
+    return {
+        "current_logistics_total_ils": report.computed_budget.total,
+        "current_logistics_per_traveler_ils": report.computed_budget.per_traveler,
+        "cheapest_valid_logistics_total_ils": cheapest["cheapest_package_total_ils"],
+        "cheapest_valid_logistics_per_traveler_ils": cheapest["cheapest_package_per_traveler_ils"],
+        "note": "Both figures exclude activities. A cheaper valid package exists when the current figure is higher.",
+    }
+
+
 def revision_context(
     scenario: dict[str, Any],
     world: World,
@@ -407,6 +457,7 @@ def revision_context(
     history: list[dict[str, Any]],
     max_rounds: int,
     strip_preview: list[str] | None,
+    bounds: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     report = track.plan_report
     review = track.review
@@ -432,7 +483,7 @@ def revision_context(
     if report is not None:
         context["engine"] = {
             "passed": report.passed,
-            "blocking_violations": revision_feedback(scenario, report, track.itinerary, options),
+            "blocking_violations": revision_feedback(scenario, report, track.itinerary, options, world),
             "wish_observations": [
                 {"code": item.code, "message": item.message, "evidence": item.evidence}
                 for item in report.violations
@@ -447,6 +498,9 @@ def revision_context(
             "passed": track.logistics_report.passed,
             "blocking_violations": revision_feedback(scenario, track.logistics_report, None),
         }
+    comparison = logistics_cost_comparison(track, bounds)
+    if comparison:
+        context["logistics_cost_vs_cheapest_valid_package"] = comparison
     if track.itinerary is not None:
         facts = participation_facts(world, scenario, track.itinerary, track.traveler_ids)
         context["participation"] = {"facts": facts, "flags": quality_flags(facts)}

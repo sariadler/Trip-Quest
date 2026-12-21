@@ -427,6 +427,85 @@ def test_excluded_traveler_is_explained_in_everyone_travels_alternative():
     assert_official(result)
 
 
+def drop_traveler_on_second_day(traveler_id):
+    def mutate(context, payload):
+        day = payload["days"][1]
+        for item in day["items"]:
+            item["traveler_ids"] = [t for t in item["traveler_ids"] if t != traveler_id]
+        day["items"] = [item for item in day["items"] if item["traveler_ids"]]
+
+    return mutate
+
+
+def test_participation_gap_gets_a_grounded_tradeoff():
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[inject(greedy_itinerary(), drop_traveler_on_second_day("ran"))],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    narrative_context = [c for c in client.calls if c["title"] == "FinalNarrative"][0]["context"]
+    assert "PARTICIPATION_RAN" in narrative_context["plans"][0]["observations_to_cover"]
+    ran = [t for t in result["trip_plan"]["tradeoffs"] if t["traveler_id"] == "ran"]
+    assert ran and S2_DATES[1] in ran[0]["issue"]
+    assert_official(result)
+
+
+def over_budget(context, payload):
+    """Add every paid option a traveler may join on every full day (forces budget violations)."""
+
+    for day in payload["days"][1:-1]:
+        taken = []
+        for option in context["schedulable_options_by_date"][day["date"]]:
+            if option["price_pp"] > 0 and all(
+                option["earliest_start"] >= t["end"] or option["must_end_by"] <= t["start"] for t in taken
+            ):
+                start = option["earliest_start"]
+                h, m = map(int, start.split(":"))
+                end = h * 60 + m + option["duration_min"]
+                item = {"activity_id": option["activity_id"], "start": start,
+                        "end": f"{end // 60:02d}:{end % 60:02d}", "traveler_ids": option["allowed_travelers"]}
+                taken.append(item)
+        day["items"] = taken or day["items"]
+
+
+PRICEY_S2_LOGISTICS = {
+    "destination": "ETH",
+    "traveler_ids": ["noa", "dana", "itai", "ran", "yael"],
+    "transport": [
+        {"transport_id": "T-ETH-F1", "date": "2027-03-11", "traveler_ids": ["noa", "dana", "itai", "ran", "yael"]},
+        {"transport_id": "T-ETH-R1", "date": "2027-03-15", "traveler_ids": ["noa", "dana", "itai", "ran", "yael"]},
+    ],
+    "lodging": [{
+        "hotel_id": "H-ETH-1", "check_in": "2027-03-11", "check_out": "2027-03-15",
+        "rooms": [
+            {"room_type": "double", "traveler_ids": ["noa", "dana"]},
+            {"room_type": "single", "traveler_ids": ["itai"]},
+            {"room_type": "single", "traveler_ids": ["ran"]},
+            {"room_type": "single", "traveler_ids": ["yael"]},
+        ],
+    }],
+    "documents": [],
+}
+
+
+def test_budget_feedback_lists_paid_participations_and_logistics_share():
+    client = ScriptedClient(happy_script(
+        LogisticsProposal=[PRICEY_S2_LOGISTICS],
+        ItineraryProposal=[inject(greedy_itinerary(), over_budget), greedy_itinerary()],
+        TravelerReview=[review(), review()],
+        RevisionDecision=[decision("revise_itinerary"), decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    first_decision = [c for c in client.calls if c["title"] == "RevisionDecision"][0]["context"]
+    comparison = first_decision["logistics_cost_vs_cheapest_valid_package"]
+    assert comparison["cheapest_valid_logistics_total_ils"] < comparison["current_logistics_total_ils"]
+    feedback = [c for c in client.calls if c["title"] == "ItineraryProposal"][1]["context"]["revision_feedback"]
+    personal = [item for item in feedback if item["code"] == "PERSONAL_BUDGET"]
+    assert personal and personal[0]["paid_participations"]
+    assert result["outcome"] == "feasible"
+
+
 # --------------------------------------------------------------------------
 # Technical failures and budget
 # --------------------------------------------------------------------------
