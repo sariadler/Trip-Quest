@@ -1,0 +1,95 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "היעד היחיד האפשרי ללא חסימות הוא אילת ETH, ולכן התכנון מתמקד בו עם דגש על התקציב המשפחתי, מגבלות רן, והרצונות של נועה ואיתי במסגרת האפשרויות הקיימות."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan exceeds both the group and personal budgets, and contains repeated activities. We are sending the itinerary back for revision across all active dates to cut costs and remove repetition.",
+    "dates": [
+      "2027-03-11",
+      "2027-03-12",
+      "2027-03-13",
+      "2027-03-14"
+    ],
+    "preserve_dates": [
+      "2027-03-15"
+    ],
+    "feedback_items": 4
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan exceeds the group budget and features participation gaps and repeated activities, requiring an itinerary revision to reduce costs and fix participation issues.",
+    "dates": [
+      "2027-03-11",
+      "2027-03-12",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 3
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "strip_flagged_items"
+    ],
+    "action": "strip_flagged_items",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules.",
+    "changes": [
+      "removed dana from A-ETH-02 on 2027-03-14 (budget, 220 ILS)"
+    ]
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_narrative",
+    "decided_by": "gemini",
+    "tradeoffs_from_model": {
+      "main": 5
+    },
+    "tradeoffs_from_fallback": {
+      "main": 0
+    },
+    "rejected_text": []
+  }
+]

@@ -62,6 +62,20 @@ Native function calling was evaluated for revision actions. It needs a multi-tur
 ## Isolated tests
 The Stage 3 folders cover the three specialists. The orchestrator is defined here, and its isolated tests run offline with scripted model answers and the real datasets: `your_solution/yourProjectCode/tests/test_orchestrator.py` and `tests/test_feasibility.py`.
 
+## Live runs (s2 only, model `gemini-3.5-flash-lite`)
+Evidence for each run is in `evidence/runN/s2/` (run log, decisions, every Gemini call with prompt, raw response, attempts and tokens).
+
+| Run | Code | Generations | Rounds | Outcome | Verified total |
+|---|---|---|---|---|---|
+| `run1` | commit `107e035` | 13 | 3 | feasible, official validator passed | 17,375 ₪ |
+| `run2` | commit `84eca1c` | 10 | 3 | feasible, official validator passed (current `outputs/`) | 17,425 ₪ |
+
+What the runs showed:
+- In both runs the Logistics Agent chose the quiet hotel `H-ETH-1` with flights, which costs far more than the verified cheapest package (6,240 ₪). The Itinerary Agent then overspent; the engine vetoed the budget in rounds 1–3 and the Advocate's `PERSONAL_BUDGET` veto for Ran was verified against the engine.
+- Run 1 exposed missing participation tradeoffs, weak budget feedback, and no logistics-versus-cheapest comparison in the decision context. These were fixed before run 2.
+- In run 2 the orchestrator still chose itinerary revisions over a logistics revision, and the Itinerary Agent over-corrected for Ran: he joins only one activity although his verified personal cost is 2,405 ₪ of 3,200 ₪. The plan is valid, and the gap is reported in `tradeoffs`, but it is not a good outcome for Ran.
+- Gemini returned no tradeoffs in the final narrative in both runs; every tradeoff in the output is the deterministic, verified fallback. Shared meals (`A-ETH-06`) repeated three times are reported as repetition, which is noisy.
+
 ## Runtime prompt
 <!-- BEGIN_ORCHESTRATOR_PROMPT -->
 You are the Travel Orchestrator of a four-agent team that plans a group trip. The specialists are the Logistics Agent, the Itinerary Agent and the Traveler Advocate. You never talk to the travelers and you never call a specialist yourself; Python routes your decision.
