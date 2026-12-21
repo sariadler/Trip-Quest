@@ -1,0 +1,131 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "היעד היחיד העומד בכל תנאי הסף והתקציב הוא אילת (ETH), ויש להקפיד על שילוב הרצונות של כלל המשתתפים במסגרת זו."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan exceeds the group budget and ran's personal budget, requiring itinerary adjustments to remove participants or activities.",
+    "dates": [
+      "2027-03-11",
+      "2027-03-12",
+      "2027-03-13",
+      "2027-03-14"
+    ],
+    "preserve_dates": [
+      "2027-03-15"
+    ],
+    "feedback_items": 2
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "action": "strip_flagged_items",
+    "decided_by": "gemini",
+    "rationale": "Directly stripping flagged budget items resolves the repeated failure and budget overruns without further specialist loops.",
+    "changes": [
+      "removed ran from A-ETH-06 on 2027-03-14 (budget, 140 ILS)",
+      "removed ran from A-ETH-06 on 2027-03-12 (budget, 140 ILS)",
+      "removed ran from A-ETH-06 on 2027-03-11 (budget, 140 ILS)",
+      "removed dana from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed itai from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed noa from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed yael from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed dana from A-ETH-08 on 2027-03-11 (budget, 160 ILS)",
+      "removed itai from A-ETH-08 on 2027-03-11 (budget, 160 ILS)",
+      "removed noa from A-ETH-08 on 2027-03-11 (budget, 160 ILS)",
+      "removed yael from A-ETH-08 on 2027-03-11 (budget, 160 ILS)",
+      "removed dana from A-ETH-06 on 2027-03-14 (budget, 140 ILS)",
+      "removed itai from A-ETH-06 on 2027-03-14 (budget, 140 ILS)",
+      "removed noa from A-ETH-06 on 2027-03-14 (budget, 140 ILS)",
+      "removed yael from A-ETH-06 on 2027-03-14 (budget, 140 ILS)",
+      "removed dana from A-ETH-06 on 2027-03-12 (budget, 140 ILS)"
+    ]
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Ran has no activity on 2027-03-12 and activity repetition needs correction across the itinerary.",
+    "dates": [
+      "2027-03-12"
+    ],
+    "preserve_dates": [
+      "2027-03-11",
+      "2027-03-13",
+      "2027-03-14",
+      "2027-03-15"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "strip_flagged_items",
+      "revert_to_verified"
+    ],
+    "action": "strip_flagged_items",
+    "decided_by": "gemini",
+    "rationale": "Since no correction rounds remain and repeated failures occurred, stripping flagged budget items ensures compliance with group and personal budget limits.",
+    "changes": [
+      "removed ran from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed dana from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed itai from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed noa from A-ETH-08 on 2027-03-12 (budget, 160 ILS)",
+      "removed yael from A-ETH-08 on 2027-03-12 (budget, 160 ILS)"
+    ]
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_narrative",
+    "decided_by": "gemini",
+    "tradeoffs_from_model": {
+      "main": 0
+    },
+    "tradeoffs_from_fallback": {
+      "main": 0
+    },
+    "rejected_text": []
+  }
+]

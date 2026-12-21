@@ -1,0 +1,114 @@
+[
+  {
+    "step": 1,
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "פותח משימה: ETH אפשרי (חבילה מינימלית מאומתת 6240 ₪); ATH חסום (PASSPORT_INVALID); LON חסום (GROUP_BUDGET, PERSONAL_BUDGET). מבקש מסוכן הלוגיסטיקה הצעה ב-ETH",
+    "round": 1
+  },
+  {
+    "step": 2,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ETH: T-ETH-F1, T-ETH-R1; H-ETH-1 (1 זוגיים, 3 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 3,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "13 פעילויות ב-5 ימים: A-ETH-01, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08, A-ETH-10",
+    "round": 1
+  },
+  {
+    "step": 4,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 2 הפרות קשיחות: עלות 20625 ₪ מעל תקציב הקבוצה 17500 ₪; רן: עלות אישית 4365 ₪ מעל התקרה 3200 ₪",
+    "round": 1
+  },
+  {
+    "step": 5,
+    "agent": "traveler_advocate",
+    "action": "veto",
+    "summary": "וטו עבור רן (PERSONAL_BUDGET); בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 1
+  },
+  {
+    "step": 6,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-11, 2027-03-12, 2027-03-13, 2027-03-14 לתיקון (הפרות קשיחות); שאר הימים נשמרים",
+    "round": 2
+  },
+  {
+    "step": 7,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "13 פעילויות ב-5 ימים: A-ETH-01, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08, A-ETH-10",
+    "round": 2
+  },
+  {
+    "step": 8,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 2 הפרות קשיחות: עלות 19775 ₪ מעל תקציב הקבוצה 17500 ₪; רן: עלות אישית 3515 ₪ מעל התקרה 3200 ₪",
+    "round": 2
+  },
+  {
+    "step": 9,
+    "agent": "traveler_advocate",
+    "action": "veto",
+    "summary": "וטו עבור רן (PERSONAL_BUDGET); בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2
+  },
+  {
+    "step": 10,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "תיקון בהסרה בלבד של מה שהמנוע סימן (16 שינויים), ובדיקה מחדש",
+    "round": 2
+  },
+  {
+    "step": 11,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-12 לתיקון (שיפור לפי המלצות); שאר הימים נשמרים",
+    "round": 3
+  },
+  {
+    "step": 12,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "11 פעילויות ב-5 ימים: A-ETH-01, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08, A-ETH-10",
+    "round": 3
+  },
+  {
+    "step": 13,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 2 הפרות קשיחות: עלות 18175 ₪ מעל תקציב הקבוצה 17500 ₪; רן: עלות אישית 3255 ₪ מעל התקרה 3200 ₪",
+    "round": 3
+  },
+  {
+    "step": 14,
+    "agent": "traveler_advocate",
+    "action": "veto",
+    "summary": "וטו עבור רן (PERSONAL_BUDGET); בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 3
+  },
+  {
+    "step": 15,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "תיקון בהסרה בלבד של מה שהמנוע סימן (5 שינויים), ובדיקה מחדש",
+    "round": 3
+  },
+  {
+    "step": 16,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 17375 ₪",
+    "round": 3
+  }
+]
