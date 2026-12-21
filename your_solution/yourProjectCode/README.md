@@ -72,6 +72,8 @@ your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent -
 your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent advocate --input your_solution\stage3-agents\traveler-advocate-agent\test_input.json --live
 ```
 
+Add `--evidence-dir <folder>` to a live run to save the raw model response, the validated result, and runtime metadata (attempts, infrastructure retries, token usage). Each agent's live runs are stored under `your_solution/stage3-agents/<agent>/evidence/`.
+
 Run the assemble-only commands from `your_solution/yourProjectCode` if the module path is not found from the repository root:
 
 ```powershell

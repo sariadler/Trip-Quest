@@ -47,9 +47,41 @@ Follow these rules:
 - On the arrival day, do not start an activity before that traveler is ready. On the return day, do not end an activity after that traveler must leave.
 - If an activity cannot fit inside the return-day leave window at its full duration, leave that morning empty.
 - Keep the sum of activity price_pp values inside remaining_group_budget_ils and each traveler's remaining personal budget. Python will compute the official totals.
+- Before returning, add up price_pp for every activity each budget-limited traveler joins. That sum must not exceed the traveler's value in remaining_personal_budget_ils. If it does, remove that traveler from optional paid activities. Write the sum in participation_notes.
+- Also add up price_pp multiplied by the number of participants for every scheduled activity. That group sum must not exceed remaining_group_budget_ils. Keep a safety margin rather than landing exactly on the limit, and write the sum in participation_notes.
+- Prefer variety: do not schedule the same activity for the same traveler more than once unless no other open activity fits.
 - Do not claim in participation_notes that hours, duration, or budget are satisfied unless the schedule actually satisfies them.
 - Consider nature, quiet, and nightlife wishes, but treat them as optional preferences.
 - If this is a revision, change the affected days and keep every date listed in preserve_dates unchanged.
 
 Return one JSON object that matches ItineraryProposal. Do not add extra fields.
 <!-- END_AGENT_PROMPT -->
+
+## Live test results
+
+The isolated test uses locked `ETH` logistics for all five travelers in scenario `s2`. Model: `gemini-3.5-flash-lite`. Every run is preserved under `evidence/`.
+
+| Run | Engine result | Blocking violations |
+| --- | --- | --- |
+| `run1_initial` | No output | `503 UNAVAILABLE` (infrastructure) |
+| `run2_live` | Rejected, total 19725 | Friday closing hour, a 30-minute visit to a 180-minute activity, group and Ran budgets |
+| `run3_live` | Rejected, total 18300 | `A-ETH-07` shortened to 150 of 180 minutes, Friday closing hour, group and Ran budgets |
+| `run4_live` | Rejected, total 17250 | `A-ETH-06` on Saturday (closed day), Ran over by 130 ILS |
+| `run5_live` | Rejected, total 17510 | Group budget over by 10 ILS |
+| `run6_live` | Passed, total 15505 | None |
+
+Between runs, only the context and prompt changed. No output was edited.
+- After run2 and run3: added the trip calendar, per-date `fits_full_duration` and `latest_start_for_full_duration`, and the remaining budgets.
+- After run4: added `closed_activity_ids_by_date`.
+- After run5: added explicit instructions to sum prices per budget-limited traveler and for the group.
+
+`test_output.json` is the raw run6 response.
+
+Known weaknesses in run6, kept as they are:
+- The arithmetic in `participation_notes` is false. The model wrote that Ran spends 0 ILS and that the group spends 1530 ILS. The engine computed 415 ILS for Ran (425 left of 840) and 3105 ILS for group activities.
+- `A-ETH-01` is repeated on four days, even though the prompt asked for variety.
+- Itai's nightlife wish is covered only with solo evening activities, and no `tradeoffs` were recorded. The orchestrator must still record that trade-off in Stage 4.
+
+## Lesson learned
+
+The itinerary is the hardest constraint-satisfaction task for a small model. Each run fixed some rule types and broke others, and the model's self-reported sums were wrong even when the plan itself was valid. The fixes that worked were deterministic facts placed in the context: per-date closures, the latest valid start time, and remaining budgets. Asking the model to "check" its own arithmetic did not work. The model's numbers must never be trusted, so the orchestrator should rely only on the Validation Engine's report and use the correction rounds to send exact violation evidence back to this agent.

@@ -48,3 +48,19 @@ Follow these rules:
 
 Return one JSON object that matches LogisticsProposal. Do not add extra fields.
 <!-- END_AGENT_PROMPT -->
+
+## Live test results
+
+The isolated test uses scenario `s2` with no relaxations. Model: `gemini-3.5-flash-lite`.
+
+- `evidence/run1_initial`: the first live call failed with `503 UNAVAILABLE` before any model output. This was an infrastructure failure, not an agent reasoning failure. It was kept and not rerun automatically.
+- `evidence/run2_live`: passed after one bounded infrastructure retry (2 attempts, 5732 tokens). This is the `test_output.json` result.
+  - The agent chose `ETH` for all five travelers: `T-ETH-F1`, `T-ETH-R1`, `H-ETH-1`, and two doubles plus one single.
+  - It rejected `ATH` because Yael's passport expires on 2027-05-20, before the three-month validity date of 2027-06-15. It rejected `LON` on budget grounds.
+  - The Validation Engine found no violations. It computed 12400 ILS (transport 2800, lodging 9600), leaving 5100 ILS for the group and 840 ILS for Ran.
+  - The London rejection was checked independently against the data. The cheapest London package costs at least about 21300 ILS against a 17500 ILS budget.
+- `test_output.json` holds the raw model JSON. Pydantic only added empty defaults for the optional `transport_ids` and `hotel_id` of each rejected alternative.
+
+## Lesson learned
+
+Infrastructure failures must be separated from reasoning failures. Without a retry policy, a temporary 503 looked like a broken agent. A bounded retry (at most 4 attempts, exponential backoff with jitter, `Retry-After` honored, no retry for auth, invalid-request, or quota errors) recovered the run without hiding the original failure. The agent also showed that a small, filtered context is enough when the Python engine computes eligibility and prices. The model chose between eligible options and explained them, and it never had to do the arithmetic itself.

@@ -1,0 +1,220 @@
+{
+  "ok": true,
+  "agent": "itinerary",
+  "proposal": {
+    "destination": "ETH",
+    "days": [
+      {
+        "date": "2027-03-11",
+        "items": [
+          {
+            "activity_id": "A-ETH-01",
+            "start": "10:00",
+            "end": "13:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-06",
+            "start": "13:30",
+            "end": "15:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-07",
+            "start": "20:30",
+            "end": "23:30",
+            "traveler_ids": [
+              "itai"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-12",
+        "items": [
+          {
+            "activity_id": "A-ETH-01",
+            "start": "09:00",
+            "end": "12:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-06",
+            "start": "12:30",
+            "end": "14:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "yael"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-13",
+        "items": [
+          {
+            "activity_id": "A-ETH-01",
+            "start": "10:00",
+            "end": "13:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-07",
+            "start": "20:30",
+            "end": "23:30",
+            "traveler_ids": [
+              "itai"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-14",
+        "items": [
+          {
+            "activity_id": "A-ETH-01",
+            "start": "09:00",
+            "end": "12:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-06",
+            "start": "12:30",
+            "end": "14:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-10",
+            "start": "21:00",
+            "end": "23:30",
+            "traveler_ids": [
+              "itai"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-15",
+        "items": []
+      }
+    ],
+    "participation_notes": [
+      "Ran personal budget sum: 0 ILS (under limit of 840 ILS).",
+      "Group budget sum: 1530 ILS (under limit of 5100 ILS)."
+    ]
+  },
+  "validation_report": {
+    "scope": "full_plan",
+    "passed": true,
+    "unrestricted_passed": true,
+    "violations": [],
+    "computed_budget": {
+      "total": 15505,
+      "by_category": {
+        "transport": 2800,
+        "lodging": 9600,
+        "activities": 3105,
+        "documents": 0,
+        "local_transport": 0
+      },
+      "per_traveler": {
+        "noa": 2960,
+        "dana": 2960,
+        "itai": 3250,
+        "ran": 2775,
+        "yael": 3560
+      }
+    },
+    "destination_eligibility": [
+      {
+        "destination": "ETH",
+        "eligible": true,
+        "reasons": []
+      },
+      {
+        "destination": "ATH",
+        "eligible": false,
+        "reasons": [
+          "yael passport expires 2027-05-20, Athens requires validity through 2027-06-15 (3 months after trip end 2027-03-15)."
+        ]
+      },
+      {
+        "destination": "LON",
+        "eligible": true,
+        "reasons": []
+      }
+    ],
+    "applied_relaxations": [],
+    "arrival_ready_time": "08:55",
+    "latest_leave_time": "09:00",
+    "traveler_arrival_ready_times": {
+      "noa": "08:55",
+      "dana": "08:55",
+      "itai": "08:55",
+      "ran": "08:55",
+      "yael": "08:55"
+    },
+    "traveler_latest_leave_times": {
+      "noa": "09:00",
+      "dana": "09:00",
+      "itai": "09:00",
+      "ran": "09:00",
+      "yael": "09:00"
+    },
+    "remaining_group_budget_ils": 1995,
+    "remaining_personal_budget_ils": {
+      "ran": 425
+    },
+    "feasibility_assessment": null
+  },
+  "error": null,
+  "runtime": {
+    "logical_generation": 1,
+    "infrastructure_retries": 0,
+    "attempts": 1,
+    "elapsed_ms": 2631,
+    "usage": {
+      "prompt_token_count": 9595,
+      "candidates_token_count": 1012,
+      "total_token_count": 10607
+    },
+    "model": "gemini-3.5-flash-lite"
+  }
+}

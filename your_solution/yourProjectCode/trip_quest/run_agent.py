@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from trip_quest.agent_context import (
     build_advocate_context,
@@ -43,7 +45,52 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Call Gemini. Omit this flag to stay offline.",
     )
+    parser.add_argument(
+        "--evidence-dir",
+        help="Optional folder for the raw model text, result, and runtime metadata.",
+    )
     return parser.parse_args(argv)
+
+
+def _runtime_summary(client: GeminiClient) -> dict[str, Any]:
+    meta = client.last_metadata
+    return {
+        "logical_generation": meta.get("logical_generation", 1),
+        "infrastructure_retries": meta.get("infrastructure_retries", 0),
+        "attempts": meta.get("attempts"),
+        "elapsed_ms": meta.get("elapsed_ms"),
+        "usage": meta.get("usage"),
+        "model": meta.get("model"),
+    }
+
+
+def _write_json(path: Path, payload: Any) -> None:
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def save_evidence(
+    evidence_dir: Path,
+    client: GeminiClient,
+    *,
+    started_utc: str,
+    result: dict[str, Any] | None = None,
+    error: BaseException | None = None,
+) -> None:
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    metadata = dict(client.last_metadata)
+    metadata["started_utc"] = started_utc
+    _write_json(evidence_dir / "runtime_metadata.json", metadata)
+    if client.last_raw_text:
+        (evidence_dir / "raw_model_response.txt").write_text(
+            client.last_raw_text, encoding="utf-8"
+        )
+    if result is not None:
+        _write_json(evidence_dir / "cli_result.json", result)
+    if error is not None:
+        _write_json(
+            evidence_dir / "error.json",
+            {"type": type(error).__name__, "message": str(error)},
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,18 +108,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     client = GeminiClient()
-    result = RUNNERS[args.agent](payload, client)
+    started_utc = datetime.now(timezone.utc).isoformat()
+    evidence_dir = Path(args.evidence_dir) if args.evidence_dir else None
+    try:
+        result = RUNNERS[args.agent](payload, client)
+    except (AgentRunError, GeminiError, ValueError) as exc:
+        if evidence_dir is not None:
+            save_evidence(evidence_dir, client, started_utc=started_utc, error=exc)
+        raise
     if client.last_metadata:
-        result["runtime"] = {
-            "logical_generation": client.last_metadata.get("logical_generation", 1),
-            "infrastructure_retries": client.last_metadata.get(
-                "infrastructure_retries", 0
-            ),
-            "attempts": client.last_metadata.get("attempts"),
-            "elapsed_ms": client.last_metadata.get("elapsed_ms"),
-            "usage": client.last_metadata.get("usage"),
-            "model": client.last_metadata.get("model"),
-        }
+        result["runtime"] = _runtime_summary(client)
+    if evidence_dir is not None:
+        save_evidence(evidence_dir, client, started_utc=started_utc, result=result)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 2
 

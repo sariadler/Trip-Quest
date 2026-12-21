@@ -1,0 +1,21 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "logical_generation": 1,
+  "attempts": 1,
+  "infrastructure_retries": 0,
+  "success": true,
+  "elapsed_ms": 2650,
+  "usage": {
+    "prompt_token_count": 9516,
+    "candidates_token_count": 985,
+    "total_token_count": 10501
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "ok": true,
+      "retryable": false
+    }
+  ],
+  "started_utc": "2026-12-21T17:28:42.497839+00:00"
+}

@@ -49,3 +49,24 @@ Follow these rules:
 
 Return one JSON object that matches TravelerReview. Do not add extra fields.
 <!-- END_AGENT_PROMPT -->
+
+## Live test results
+
+The isolated test is a deliberately flawed candidate plan for scenario `s2`: `ATH`, `relax=["everyone_travels"]`, and Yael excluded. Model: `gemini-3.5-flash-lite`.
+
+- `evidence/run1_initial`: the first review was valid and agreed with the engine, but it was shallow.
+  - Yael's exclusion was explained only as "Missing travelers".
+  - Dana's step violation did not name the affected dates.
+  - The recommendations were generic ("a lower-step alternative", "a quiet hotel").
+- `evidence/run2_live` used the improved context and prompt (1 attempt, no retries, 13900 tokens). This is the `test_output.json` result.
+  - Yael's exclusion is explained by its real cause: the passport expires on 2027-05-20, before the required 2027-06-15.
+  - Dana's `A-ATH-03` violation (14 steps against her limit of 10) names both dates, 2027-03-11 and 2027-03-13.
+  - The recommendations cite real IDs. `A-ATH-02` has 0 steps and is open on Thursday and Saturday. `A-ATH-04` and `A-ATH-05` are nature activities.
+  - The veto is `ACTIVITY_STEPS` for Dana.
+  - The tradeoff note says that no supplied Athens hotel is quiet. This is true: all three `ATH` hotels have `quiet: false`.
+- Every claim in run2 was checked against the supplied data and the engine report. The new grounded-ID check passed.
+- Remaining gap: the `A-ATH-08` opening-hours finding lists Itai and Ran but omits Noa, who is in the same item. The engine report still lists all three, and the engine report stays authoritative.
+
+## Lesson learned
+
+The quality of the review depended on what context the agent received, not on how strict the prompt was. When the advocate saw only the engine's violation codes, it repeated them. When it also received eligibility causes, the scheduled items with dates, and the real hotel and activity records for the destination, it produced specific, grounded alternatives. Because its veto is limited to fixed traveler-protection codes and every cited ID is checked against the world data, a fluent but invented argument cannot block a plan.
