@@ -54,6 +54,31 @@ Local tests that do not call Gemini:
 your_solution\yourProjectCode\.venv\Scripts\python.exe -m pytest your_solution\yourProjectCode\tests
 ```
 
+Stage 3 currently adds shared Pydantic contracts in `trip_quest/contracts.py`, a deterministic validation engine in `trip_quest/engine.py`, and three specialist agents. The engine reads the supplied datasets, checks hard constraints, and computes costs. The agents use Gemini only on an explicit live run. Transient Gemini failures such as 503 or retryable 429 responses are retried with bounded exponential backoff. Those infrastructure retries are separate from later orchestrator correction rounds.
+
+Assemble a specialist prompt without calling Gemini:
+
+```powershell
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent logistics --input your_solution\stage3-agents\logistics-agent\test_input.json --assemble-only
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent itinerary --input your_solution\stage3-agents\itinerary-agent\test_input.json --assemble-only
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent advocate --input your_solution\stage3-agents\traveler-advocate-agent\test_input.json --assemble-only
+```
+
+Approved live runs, one specialist at a time:
+
+```powershell
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent logistics --input your_solution\stage3-agents\logistics-agent\test_input.json --live
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent itinerary --input your_solution\stage3-agents\itinerary-agent\test_input.json --live
+your_solution\yourProjectCode\.venv\Scripts\python.exe -m trip_quest.run_agent --agent advocate --input your_solution\stage3-agents\traveler-advocate-agent\test_input.json --live
+```
+
+Run the assemble-only commands from `your_solution/yourProjectCode` if the module path is not found from the repository root:
+
+```powershell
+Set-Location your_solution\yourProjectCode
+.\.venv\Scripts\python.exe -m trip_quest.run_agent --agent logistics --input ..\stage3-agents\logistics-agent\test_input.json --assemble-only
+```
+
 Official output validation, from the repository root:
 
 ```powershell

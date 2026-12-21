@@ -1,0 +1,135 @@
+{
+  "scenario_id": "s2",
+  "task": "review",
+  "relax": [
+    "everyone_travels"
+  ],
+  "logistics": {
+    "destination": "ATH",
+    "traveler_ids": [
+      "noa",
+      "dana",
+      "itai",
+      "ran"
+    ],
+    "transport": [
+      {
+        "transport_id": "T-ATH-F1",
+        "date": "2027-03-11",
+        "traveler_ids": [
+          "noa",
+          "dana",
+          "itai",
+          "ran"
+        ]
+      },
+      {
+        "transport_id": "T-ATH-R2",
+        "date": "2027-03-15",
+        "traveler_ids": [
+          "noa",
+          "dana",
+          "itai",
+          "ran"
+        ]
+      }
+    ],
+    "lodging": [
+      {
+        "hotel_id": "H-ATH-2",
+        "check_in": "2027-03-11",
+        "check_out": "2027-03-15",
+        "rooms": [
+          {
+            "room_type": "double",
+            "traveler_ids": [
+              "noa",
+              "dana"
+            ]
+          },
+          {
+            "room_type": "double",
+            "traveler_ids": [
+              "itai",
+              "ran"
+            ]
+          }
+        ]
+      }
+    ],
+    "documents": []
+  },
+  "itinerary": {
+    "destination": "ATH",
+    "days": [
+      {
+        "date": "2027-03-11",
+        "items": [
+          {
+            "activity_id": "A-ATH-03",
+            "start": "11:00",
+            "end": "13:30",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-12",
+        "items": [
+          {
+            "activity_id": "A-ATH-06",
+            "start": "12:30",
+            "end": "14:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-13",
+        "items": [
+          {
+            "activity_id": "A-ATH-03",
+            "start": "10:00",
+            "end": "12:30",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-14",
+        "items": [
+          {
+            "activity_id": "A-ATH-08",
+            "start": "20:00",
+            "end": "23:00",
+            "traveler_ids": [
+              "noa",
+              "itai",
+              "ran"
+            ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-15",
+        "items": []
+      }
+    ]
+  },
+  "notes": "Advocate case based on the Stage 1 accessibility failure. Dana is assigned to A-ATH-03 with 14 steps, and Yael is excluded from this alternative."
+}

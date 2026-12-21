@@ -1,0 +1,15 @@
+{
+  "agent": "itinerary",
+  "started_utc": "2026-12-21T16:49:28.359452+00:00",
+  "elapsed_ms": 2461,
+  "gemini_called": true,
+  "communication_ok": false,
+  "technical_error": true,
+  "error_type": "AgentRunError",
+  "error": "error=AgentRunError: Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "http_status": 503,
+  "status": "UNAVAILABLE",
+  "exit_code": 1,
+  "rerun": false,
+  "test_output_written": false
+}

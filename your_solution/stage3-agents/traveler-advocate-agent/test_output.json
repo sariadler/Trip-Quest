@@ -1,0 +1,89 @@
+{
+  "findings": [
+    {
+      "traveler_id": "noa",
+      "kind": "preference",
+      "summary": "Noa's wishes for nature and quiet lodging are unmet.",
+      "evidence": "Wish 'טבע' is unmet and hotel H-ATH-2 is not quiet.",
+      "activity_ids": [],
+      "hotel_id": "H-ATH-2"
+    },
+    {
+      "traveler_id": "dana",
+      "kind": "verified_hard_constraint",
+      "summary": "Dana is scheduled for an activity that exceeds her maximum step count.",
+      "evidence": "dana max_steps=10, A-ATH-03 steps=14.",
+      "activity_ids": [
+        "A-ATH-03"
+      ],
+      "hotel_id": null
+    },
+    {
+      "traveler_id": "itai",
+      "kind": "verified_hard_constraint",
+      "summary": "Itai is scheduled for an activity outside its opening hours.",
+      "evidence": "A-ATH-08 on 2027-03-14 is open 20:30-23:30, plan is 20:00-23:00.",
+      "activity_ids": [
+        "A-ATH-08"
+      ],
+      "hotel_id": null
+    },
+    {
+      "traveler_id": "ran",
+      "kind": "verified_hard_constraint",
+      "summary": "Ran is scheduled for an activity outside its opening hours.",
+      "evidence": "A-ATH-08 on 2027-03-14 is open 20:30-23:30, plan is 20:00-23:00.",
+      "activity_ids": [
+        "A-ATH-08"
+      ],
+      "hotel_id": null
+    },
+    {
+      "traveler_id": "yael",
+      "kind": "exclusion",
+      "summary": "Yael is excluded from the candidate traveler list.",
+      "evidence": "Missing travelers: yael.",
+      "activity_ids": [],
+      "hotel_id": null
+    }
+  ],
+  "recommendations": [
+    {
+      "traveler_id": "noa",
+      "kind": "preference",
+      "issue": "Quiet lodging and nature wish unmet.",
+      "suggestion": "Consider selecting a quiet hotel or adding a nature excursion.",
+      "evidence": "Validation report notes WISH_NATURE_UNMET and WISH_QUIET_UNMET.",
+      "binding": false
+    },
+    {
+      "traveler_id": "dana",
+      "kind": "compromise",
+      "issue": "Activity steps exceed Dana's maximum limit.",
+      "suggestion": "Replace activity A-ATH-03 with a lower-step alternative.",
+      "evidence": "dana max_steps=10, A-ATH-03 steps=14.",
+      "binding": false
+    },
+    {
+      "traveler_id": "itai",
+      "kind": "compromise",
+      "issue": "Activity scheduled outside opening hours.",
+      "suggestion": "Adjust the start time of activity A-ATH-08 to 20:30.",
+      "evidence": "A-ATH-08 is open 20:30-23:30, plan is 20:00-23:00.",
+      "binding": false
+    }
+  ],
+  "tradeoffs": [
+    {
+      "traveler_id": "noa",
+      "issue": "Unmet nature wish and quiet lodging.",
+      "decision": "Accepted in current candidate plan.",
+      "reason": "Preferences are soft and do not block the trip."
+    }
+  ],
+  "veto": {
+    "traveler_id": "dana",
+    "violation_code": "ACTIVITY_STEPS",
+    "explanation": "Dana max_steps is 10, but she is scheduled for activity A-ATH-03 which requires 14 steps."
+  }
+}

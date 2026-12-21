@@ -1,0 +1,149 @@
+{
+  "ok": true,
+  "agent": "logistics",
+  "proposal": {
+    "destination": "ETH",
+    "traveler_ids": [
+      "noa",
+      "dana",
+      "itai",
+      "ran",
+      "yael"
+    ],
+    "transport": [
+      {
+        "transport_id": "T-ETH-F1",
+        "date": "2027-03-11",
+        "traveler_ids": [
+          "noa",
+          "dana",
+          "itai",
+          "ran",
+          "yael"
+        ]
+      },
+      {
+        "transport_id": "T-ETH-R1",
+        "date": "2027-03-15",
+        "traveler_ids": [
+          "noa",
+          "dana",
+          "itai",
+          "ran",
+          "yael"
+        ]
+      }
+    ],
+    "lodging": [
+      {
+        "hotel_id": "H-ETH-1",
+        "check_in": "2027-03-11",
+        "check_out": "2027-03-15",
+        "rooms": [
+          {
+            "room_type": "double",
+            "traveler_ids": [
+              "noa",
+              "dana"
+            ]
+          },
+          {
+            "room_type": "double",
+            "traveler_ids": [
+              "itai",
+              "ran"
+            ]
+          },
+          {
+            "room_type": "single",
+            "traveler_ids": [
+              "yael"
+            ]
+          }
+        ]
+      }
+    ],
+    "documents": [],
+    "rejected_alternatives": [
+      {
+        "destination": "ATH",
+        "reason": "yael passport expires 2027-05-20, Athens requires validity through 2027-06-15 (3 months after trip end 2027-03-15).",
+        "transport_ids": [],
+        "hotel_id": null
+      },
+      {
+        "destination": "LON",
+        "reason": "Group budget and personal budgets are exceeded by London flight and hotel rates.",
+        "transport_ids": [],
+        "hotel_id": null
+      }
+    ],
+    "open_risks": [],
+    "notes": null
+  },
+  "validation_report": {
+    "scope": "logistics",
+    "passed": true,
+    "unrestricted_passed": true,
+    "violations": [],
+    "computed_budget": {
+      "total": 12400,
+      "by_category": {
+        "transport": 2800,
+        "lodging": 9600,
+        "activities": 0,
+        "documents": 0,
+        "local_transport": 0
+      },
+      "per_traveler": {
+        "noa": 2360,
+        "dana": 2360,
+        "itai": 2360,
+        "ran": 2360,
+        "yael": 2960
+      }
+    },
+    "destination_eligibility": [
+      {
+        "destination": "ETH",
+        "eligible": true,
+        "reasons": []
+      },
+      {
+        "destination": "ATH",
+        "eligible": false,
+        "reasons": [
+          "yael passport expires 2027-05-20, Athens requires validity through 2027-06-15 (3 months after trip end 2027-03-15)."
+        ]
+      },
+      {
+        "destination": "LON",
+        "eligible": true,
+        "reasons": []
+      }
+    ],
+    "applied_relaxations": [],
+    "arrival_ready_time": "08:55",
+    "latest_leave_time": "09:00",
+    "traveler_arrival_ready_times": {
+      "noa": "08:55",
+      "dana": "08:55",
+      "itai": "08:55",
+      "ran": "08:55",
+      "yael": "08:55"
+    },
+    "traveler_latest_leave_times": {
+      "noa": "09:00",
+      "dana": "09:00",
+      "itai": "09:00",
+      "ran": "09:00",
+      "yael": "09:00"
+    },
+    "remaining_group_budget_ils": 5100,
+    "remaining_personal_budget_ils": {
+      "ran": 840
+    },
+    "feasibility_assessment": null
+  },
+  "error": null
+}
