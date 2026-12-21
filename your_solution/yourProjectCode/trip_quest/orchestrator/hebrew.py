@@ -262,6 +262,8 @@ def wish_tradeoff(
     world: World,
     logistics: LogisticsProposal,
     options: dict[str, list[dict[str, Any]]],
+    report: ValidationReport | None = None,
+    relax: Iterable[str] = (),
 ) -> dict[str, str] | None:
     """Unmet wish, with reasons whose numbers belong to the named hotel or activity."""
 
@@ -303,10 +305,7 @@ def wish_tradeoff(
         elif not allowed:
             reason = f"פעילויות ה{label} ביעד ({_ids(a['id'] for a in matching)}) לא מותרות ל{who} באף יום בטיול"
         else:
-            reason = (
-                f"{_ids(allowed)} היו מותרות ל{who}, וסוכן המסלול לא שיבץ אותן; "
-                "לא התקבלה בתוך שלושת הסבבים תוכנית מאומתת שכוללת אותן"
-            )
+            reason = _unscheduled_wish_reason(world, scenario, traveler_id, allowed, report, tuple(relax), who)
         return {
             "traveler_id": traveler_id,
             "issue": f"{who} ביקש/ה {label}, ואין לו/ה פעילות {label} בתוכנית",
@@ -314,6 +313,36 @@ def wish_tradeoff(
             "reason": reason,
         }
     return None
+
+
+def _unscheduled_wish_reason(
+    world: World,
+    scenario: dict[str, Any],
+    traveler_id: str,
+    allowed: list[str],
+    report: ValidationReport | None,
+    relax: tuple[str, ...],
+    who: str,
+) -> str:
+    """Why an allowed wished activity is not in the approved plan, from verified numbers only."""
+
+    base = f"{_ids(allowed)} היו מותרות ל{who} לפי הנתונים, והתוכנית המאושרת לא כוללת אותן"
+    budget = report.computed_budget if report else None
+    if budget is None or "budget" in relax:
+        return base
+    cheapest_id = min(allowed, key=lambda item: world.activities[item]["price_pp"])
+    price = world.activities[cheapest_id]["price_pp"]
+    group_left = scenario["group_budget_ils"] - budget.total
+    traveler = next(t for t in scenario["travelers"] if t["id"] == traveler_id)
+    personal_left = traveler["personal_budget_ils"] - budget.per_traveler[traveler_id] if traveler.get("personal_budget_ils") is not None else None
+    if price > group_left:
+        return f"{base}; {cheapest_id} (הזולה מביניהן) עולה {price} ₪ לאדם, ונשארו בתקציב הקבוצה רק {group_left} ₪"
+    if personal_left is not None and price > personal_left:
+        return f"{base}; {cheapest_id} (הזולה מביניהן) עולה {price} ₪, ונשארו ל{who} בתקרה האישית רק {personal_left} ₪"
+    return (
+        f"{base}; {cheapest_id} (הזולה מביניהן) עולה {price} ₪ ונשאר מקום בתקציב ({group_left} ₪ לקבוצה), "
+        "כך שזו בחירת תכנון ולא אילוץ"
+    )
 
 
 REASON_ORDER = ("steps", "diet", "arrival", "departure", "personal_budget", "group_budget", "avoidable")

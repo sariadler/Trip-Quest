@@ -22,7 +22,7 @@ from trip_quest.data_access import load_scenario
 from trip_quest.engine import validate_logistics, validate_plan
 from trip_quest.feasibility import reference_packages
 from trip_quest.orchestrator import hebrew
-from trip_quest.orchestrator.quality import exclusion_review, quality_summary
+from trip_quest.orchestrator.quality import exclusion_review, quality_summary, schedulable_options
 from trip_quest.orchestrator.routing import allowed_actions
 from trip_quest.orchestrator.runner import run_workflow
 from trip_quest.orchestrator.state import Track, VerifiedCandidate
@@ -235,3 +235,83 @@ def test_itinerary_revision_includes_non_binding_participation_feedback():
     assert gap and gap[0]["traveler_ids"] == ["ran"] and gap[0]["binding"] is False and gap[0]["options"]
     context = [c for c in client.calls if c["title"] == "ItineraryProposal"][0]["context"]
     assert "personal_spend_guide_per_trip_day_ils" in context["participation_guidance"]
+
+
+# --------------------------------------------------------------------------
+# Revision feedback quality
+# --------------------------------------------------------------------------
+
+
+def _overlap_case():
+    from trip_quest.orchestrator.contexts import revision_feedback
+
+    logistics = LogisticsProposal.model_validate(witness("s2", "ETH"))
+    options = schedulable_options(WORLD, S2, logistics)
+    day = "2027-03-12"
+    itinerary = ItineraryProposal.model_validate(
+        {
+            "destination": "ETH",
+            "days": [
+                {
+                    "date": day,
+                    "items": [
+                        {"activity_id": "A-ETH-02", "start": "08:00", "end": "13:00", "traveler_ids": EVERYONE},
+                        {"activity_id": "A-ETH-08", "start": "11:00", "end": "13:00", "traveler_ids": EVERYONE},
+                    ],
+                }
+            ],
+        }
+    )
+    report = SimpleNamespace(
+        passed=False,
+        computed_budget=None,
+        violations=[
+            Violation(
+                code="ACTIVITY_OVERLAP", message="overlap", blocking=True, constraint="c",
+                evidence=f"{traveler} overlaps A-ETH-02 and A-ETH-08 on {day}.",
+                traveler_ids=[traveler], item_ids=["A-ETH-02", "A-ETH-08"],
+            )
+            for traveler in EVERYONE
+        ],
+    )
+    return revision_feedback(S2, report, itinerary, options, WORLD), options, day
+
+
+def test_schedule_feedback_is_one_entry_per_problem_with_all_travelers():
+    feedback, _, day = _overlap_case()
+    assert len(feedback) == 1
+    assert feedback[0]["traveler_ids"] == sorted(EVERYONE)
+    assert feedback[0]["dates"] == [day]
+
+
+def test_overlap_feedback_lists_only_starts_that_really_avoid_the_other_item():
+    feedback, options, day = _overlap_case()
+    by_item = {entry["activity_id"]: entry for entry in feedback[0]["conflict_free_starts"]}
+    option = {item["activity_id"]: item for item in options[day]}
+    for activity_id, entry in by_item.items():
+        duration = option[activity_id]["duration_min"]
+        other = "A-ETH-08" if activity_id == "A-ETH-02" else "A-ETH-02"
+        other_start, other_end = {"A-ETH-02": (480, 780), "A-ETH-08": (660, 780)}[other]
+        for clock in entry["free_starts"]:
+            hours, minutes = map(int, clock.split(":"))
+            start = hours * 60 + minutes
+            assert start + duration <= other_start or other_end <= start
+            assert option[activity_id]["earliest_start"] <= clock <= option[activity_id]["latest_start"]
+        if not entry["free_starts"]:
+            assert entry["note"]
+
+
+def test_unscheduled_wish_reason_ties_price_and_remaining_budget_to_the_right_activity():
+    allowed = ["A-ETH-07", "A-ETH-10"]
+    cheapest = min(allowed, key=lambda item: WORLD.activities[item]["price_pp"])
+    price = WORLD.activities[cheapest]["price_pp"]
+    total = S2["group_budget_ils"] - (price - 1)
+    report = SimpleNamespace(computed_budget=SimpleNamespace(total=total, per_traveler={t: 100 for t in EVERYONE}))
+    text = hebrew._unscheduled_wish_reason(WORLD, S2, "itai", allowed, report, (), "איתי")
+    assert f"{cheapest} (הזולה מביניהן) עולה {price} ₪" in text
+    assert f"רק {price - 1} ₪" in text
+    assert "שלושת הסבבים" not in text
+    relaxed = hebrew._unscheduled_wish_reason(WORLD, S2, "itai", allowed, report, ("budget",), "איתי")
+    assert "₪" not in relaxed
+    roomy = SimpleNamespace(computed_budget=SimpleNamespace(total=1000, per_traveler={t: 100 for t in EVERYONE}))
+    assert "בחירת תכנון" in hebrew._unscheduled_wish_reason(WORLD, S2, "itai", allowed, roomy, (), "איתי")

@@ -281,7 +281,96 @@ def revision_feedback(
                 **extra,
             }
         )
-    return feedback
+    merged = _merge_schedule_feedback(feedback)
+    for entry in merged:
+        if entry["code"] in {"ACTIVITY_OVERLAP", "ACTIVITY_HOURS"}:
+            entry["conflict_free_starts"] = _conflict_free_starts(
+                itinerary, index, entry["dates"], entry["item_ids"], entry["traveler_ids"]
+            )
+    return merged
+
+
+MERGEABLE_SCHEDULE_CODES = {"ACTIVITY_OVERLAP", "ACTIVITY_HOURS", "ACTIVITY_CLOSED_DAY", "ACTIVITY_DURATION"}
+
+
+def _merge_schedule_feedback(feedback: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One entry per schedule problem instead of one per affected traveler.
+
+    The engine reports a schedule violation once per traveler. The specialist
+    needs the problem once, with every affected traveler listed. Entries for
+    other rules are returned unchanged.
+    """
+
+    merged: list[dict[str, Any]] = []
+    seen: dict[tuple, dict[str, Any]] = {}
+    for entry in feedback:
+        if entry["code"] not in MERGEABLE_SCHEDULE_CODES:
+            merged.append(entry)
+            continue
+        key = (entry["code"], tuple(entry["item_ids"]), tuple(entry["dates"]))
+        existing = seen.get(key)
+        if existing is None:
+            seen[key] = entry
+            merged.append(entry)
+            continue
+        existing["traveler_ids"] = sorted(set(existing["traveler_ids"]) | set(entry["traveler_ids"]))
+    for entry in seen.values():
+        if len(entry["traveler_ids"]) > 1:
+            entry["evidence"] = (
+                f"{', '.join(entry['traveler_ids'])}: {entry['message'].rstrip('.')} "
+                f"({', '.join(entry['item_ids'])} on {', '.join(entry['dates'])})."
+            )
+    return merged
+
+
+def _conflict_free_starts(
+    itinerary: ItineraryProposal | None,
+    index: dict[tuple[str, str], dict],
+    dates: list[str],
+    item_ids: list[str],
+    traveler_ids: list[str],
+) -> list[dict[str, Any]]:
+    """For each overlapping item: start times that avoid the other items of the same travelers.
+
+    The other items stay where they are. An empty list means the item cannot
+    be moved into a free slot that day and one of the items has to move or go.
+    """
+
+    if itinerary is None:
+        return []
+    result = []
+    for date in dates:
+        day = next((entry for entry in itinerary.days if entry.date == date), None)
+        if day is None:
+            continue
+        for activity_id in item_ids:
+            option = index.get((date, activity_id))
+            if option is None:
+                result.append({"date": date, "activity_id": activity_id, "free_starts": [], "note": "not schedulable that day"})
+                continue
+            travelers = set(traveler_ids)
+            busy = [
+                (clock_to_minutes(item.start), clock_to_minutes(item.end))
+                for item in day.items
+                if item.activity_id != activity_id and travelers & set(item.traveler_ids)
+            ]
+            duration = option["duration_min"]
+            first, last = clock_to_minutes(option["earliest_start"]), clock_to_minutes(option["latest_start"])
+            starts = []
+            start = first
+            while start <= last:
+                if all(start + duration <= begin or finish <= start for begin, finish in busy):
+                    starts.append(minutes_to_clock(start))
+                start += 30
+            result.append(
+                {
+                    "date": date,
+                    "activity_id": activity_id,
+                    "free_starts": starts[:8],
+                    "note": "" if starts else "no free start while the other items stay; move the other item or drop one",
+                }
+            )
+    return result
 
 
 def participation_feedback(world: World, scenario: dict[str, Any], track: Any) -> list[dict[str, Any]]:

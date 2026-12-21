@@ -68,7 +68,7 @@ def plan_tradeoffs(
     for violation in report.violations:
         if violation.blocking or violation.code not in WISH_CODES:
             continue
-        draft = hebrew.wish_tradeoff(violation, scenario, world, logistics, options)
+        draft = hebrew.wish_tradeoff(violation, scenario, world, logistics, options, report, track.relax)
         if draft is not None and violation.code not in {code for code, _ in entries}:
             entries.append((violation.code, draft))
 
