@@ -1,0 +1,680 @@
+/* Agent replay: frosted panel, graph, controls, step card, timeline. */
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  transition: background 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
+}
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: #fff;
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.icon-btn-main {
+  width: 44px;
+  height: 44px;
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+.icon-btn-main:hover:not(:disabled) {
+  background: var(--blue-deep);
+  color: #fff;
+}
+.icon-btn-light {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+.icon-btn-light:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.icon-btn-light:focus-visible,
+.arch-dots button:focus-visible {
+  outline-color: #fff;
+}
+
+/* ---------- Glass panel ---------- */
+.glass {
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 18px 60px rgba(28, 59, 184, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.replay-panel {
+  position: absolute;
+  inset-inline-start: -96px;
+  bottom: 0;
+  width: min(392px, calc(100% + 40px));
+  padding: 18px 20px 16px;
+  border-radius: 24px;
+  display: grid;
+  gap: 14px;
+}
+.replay-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.replay-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blue-deep);
+  white-space: nowrap;
+}
+.replay-badge {
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(11, 27, 59, 0.08);
+  color: var(--ink-soft);
+}
+.replay-now {
+  display: grid;
+  gap: 8px;
+  min-height: 154px;
+  animation: fade-up 0.45s ease both;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.replay-now-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.replay-now-top > div {
+  flex: 1;
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+.replay-now-top strong {
+  font-size: 15px;
+}
+.replay-now-sentence {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.replay-now-recorded {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.replay-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blue-deep);
+  text-decoration: none;
+}
+.replay-panel-link:hover {
+  text-decoration: underline;
+}
+.replay-state {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 28px;
+  border-radius: var(--radius-m);
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.replay-state-compact {
+  min-height: 154px;
+  padding: 12px;
+  align-content: center;
+  background: rgba(255, 255, 255, 0.55);
+  border-color: transparent;
+}
+
+/* ---------- Agent chips and icons ---------- */
+.step-agent-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--ink);
+}
+.step-agent-icon.big {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+[data-agent="travel_agent"].step-agent-icon {
+  background: var(--ink);
+}
+[data-agent="logistics"].step-agent-icon {
+  background: var(--blue);
+}
+[data-agent="itinerary"].step-agent-icon {
+  background: var(--turquoise-deep);
+}
+[data-agent="traveler_advocate"].step-agent-icon {
+  background: var(--lavender-deep);
+}
+
+.action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--blue-wash);
+  color: var(--blue-deep);
+  white-space: nowrap;
+}
+.action-chip[data-tone="plum"] {
+  background: var(--plum-wash);
+  color: var(--plum);
+}
+.action-chip[data-tone="lav"] {
+  background: var(--lavender-wash);
+  color: var(--lavender-deep);
+}
+.action-chip[data-tone="good"] {
+  background: var(--good-wash);
+  color: var(--good);
+}
+.action-chip[data-tone="ink"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.step-meta {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  font-weight: 500;
+}
+
+/* ---------- Controls ---------- */
+.controls {
+  display: grid;
+  gap: 12px;
+}
+.progress {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(11, 27, 59, 0.1);
+  overflow: hidden;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--turquoise));
+  transition: width 0.4s ease;
+}
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.controls-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.controls-count {
+  margin-inline-start: auto;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.controls-count span {
+  font-weight: 500;
+  color: var(--ink-mute);
+}
+.speed {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #eef1f8;
+}
+.speed button {
+  min-width: 38px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.speed button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ---------- Graph ---------- */
+.graph {
+  position: relative;
+  height: 280px;
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(40, 80, 232, 0.07), transparent 60%),
+    #fff;
+  border: 1px solid var(--line);
+}
+.graph > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph-line {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.graph-line.human {
+  stroke: var(--line);
+}
+.graph-node[data-human] .graph-icon {
+  border-style: dashed;
+  background: var(--bg);
+}
+.graph-node[data-human][data-state="target"] .graph-icon {
+  background: var(--ink);
+  border-style: solid;
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: 0 0 0 7px rgba(11, 27, 59, 0.12), var(--shadow-m);
+}
+.graph-line.active {
+  stroke: var(--blue);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+  animation: dash 1s linear infinite;
+}
+.graph[data-tone="plum"] .graph-line.active {
+  stroke: var(--plum);
+}
+.graph[data-tone="good"] .graph-line.active {
+  stroke: var(--good);
+}
+.graph[data-tone="lav"] .graph-line.active {
+  stroke: var(--lavender-deep);
+}
+.graph[data-tone="ink"] .graph-line.active {
+  stroke: var(--ink);
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.graph-node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.3s;
+}
+.graph-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1.5px solid var(--line-strong);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-s);
+  transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+.graph-label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.graph-node[data-state="actor"] .graph-icon {
+  transform: scale(1.14);
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  box-shadow: 0 0 0 7px rgba(40, 80, 232, 0.14), var(--shadow-m);
+}
+.graph[data-tone="plum"] .graph-node[data-state="actor"] .graph-icon {
+  background: var(--plum);
+  border-color: var(--plum);
+  box-shadow: 0 0 0 7px rgba(155, 44, 106, 0.14), var(--shadow-m);
+}
+.graph[data-tone="good"] .graph-node[data-state="actor"] .graph-icon {
+  background: var(--good);
+  border-color: var(--good);
+  box-shadow: 0 0 0 7px rgba(11, 143, 111, 0.14), var(--shadow-m);
+}
+.graph[data-tone="lav"] .graph-node[data-state="actor"] .graph-icon {
+  background: var(--lavender-deep);
+  border-color: var(--lavender-deep);
+  box-shadow: 0 0 0 7px rgba(95, 82, 201, 0.14), var(--shadow-m);
+}
+.graph[data-tone="ink"] .graph-node[data-state="actor"] .graph-icon {
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 7px rgba(11, 27, 59, 0.12), var(--shadow-m);
+}
+.graph-node[data-state="target"] .graph-icon {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.graph-node[data-state="actor"] .graph-label {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ---------- Step card ---------- */
+.step-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: var(--radius-l);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--blue);
+  box-shadow: var(--shadow-s);
+  animation: fade-up 0.4s ease both;
+}
+.step-card[data-tone="plum"] {
+  border-inline-start-color: var(--plum);
+}
+.step-card[data-tone="lav"] {
+  border-inline-start-color: var(--lavender-deep);
+}
+.step-card[data-tone="good"] {
+  border-inline-start-color: var(--good);
+}
+.step-card[data-tone="ink"] {
+  border-inline-start-color: var(--ink);
+}
+.step-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.step-agent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.step-agent-name {
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.step-sentence {
+  font-size: 17px;
+  line-height: 1.5;
+}
+.step-recorded,
+.step-rationale,
+.step-evidence {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.step-rationale {
+  background: var(--lavender-wash);
+}
+.step-recorded-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.step-evidence ul {
+  display: grid;
+  gap: 6px;
+}
+.step-evidence li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.step-evidence li svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--good);
+}
+.step-evidence li[data-pass="false"] svg {
+  color: var(--plum);
+}
+.step-evidence li[data-pass="false"] {
+  color: var(--plum);
+}
+
+/* ---------- Replay page ---------- */
+.replay-head {
+  align-items: end;
+}
+.replay-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+  margin-top: 24px;
+}
+.replay-stage {
+  display: grid;
+  gap: 18px;
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+}
+.end-link {
+  justify-self: start;
+}
+.timeline-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: #fff;
+  overflow: hidden;
+}
+.timeline-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 22px;
+}
+.timeline-title span {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-mute);
+}
+.timeline {
+  position: relative;
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
+  padding: 10px 10px 16px;
+}
+.timeline li {
+  --tone: var(--blue);
+}
+.timeline li[data-tone="plum"] {
+  --tone: var(--plum);
+}
+.timeline li[data-tone="lav"] {
+  --tone: var(--lavender-deep);
+}
+.timeline li[data-tone="good"] {
+  --tone: var(--good);
+}
+.timeline li[data-tone="ink"] {
+  --tone: var(--ink);
+}
+.timeline-track {
+  margin: 14px 12px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.timeline button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  text-align: start;
+  transition: background 0.2s, opacity 0.2s;
+}
+.timeline button:hover {
+  background: var(--bg);
+}
+.timeline button[aria-current="step"] {
+  background: var(--blue-wash);
+}
+.timeline li[data-state="future"] button:not(:hover) {
+  opacity: 0.55;
+}
+.timeline-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: #fff;
+}
+.timeline-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.timeline-text b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.timeline-text > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.timeline-action {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tone);
+}
+
+@media (max-width: 1000px) {
+  .replay-panel {
+    position: relative;
+    inset-inline-start: auto;
+    width: calc(100% - 24px);
+    margin: -92px auto 0;
+  }
+  .hero-visual {
+    padding-bottom: 0;
+  }
+  .replay-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .replay-stage {
+    position: static;
+  }
+  .timeline {
+    max-height: 480px;
+  }
+}
+
+@media (max-width: 520px) {
+  .graph {
+    height: 240px;
+  }
+  .graph-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+  }
+  .step-card {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-line.active {
+    animation: none;
+  }
+  .replay-now,
+  .step-card {
+    animation: none;
+  }
+}

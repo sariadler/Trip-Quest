@@ -1,0 +1,843 @@
+/* Language switch, right-to-left adjustments and the styles of the explanation, profile and about blocks. */
+
+/* ---------- Header tools and language switch ---------- */
+.header-tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+.lang-switch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.lang-switch button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.lang-switch button:hover {
+  color: var(--blue);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.lang-switch button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 899px) {
+  .header-tools {
+    gap: 10px;
+  }
+  .lang-switch button {
+    min-height: 38px;
+  }
+}
+
+/* ---------- Directional icons ---------- */
+html[dir="rtl"] .flip {
+  transform: scaleX(-1);
+}
+
+/* ---------- Hebrew typography ---------- */
+html[lang="he"] {
+  --display: var(--ui);
+}
+html[lang="he"] *,
+html[lang="he"] *::before,
+html[lang="he"] *::after {
+  letter-spacing: normal !important;
+}
+html[lang="he"] em {
+  font-style: normal;
+}
+html[lang="he"] .hero-title,
+html[lang="he"] .section-title,
+html[lang="he"] .page-title {
+  line-height: 1.12;
+  font-weight: 700;
+}
+html[lang="he"] .eyebrow,
+html[lang="he"] .step-recorded-label {
+  text-transform: none;
+}
+/* Logo, names of technologies, amounts and IDs keep their own left-to-right direction. */
+html[dir="rtl"] .logo,
+html[dir="rtl"] .stack {
+  direction: ltr;
+}
+html[dir="rtl"] .stack {
+  justify-content: flex-end;
+}
+
+/* The agent graph and the progress strip are drawn left to right in every language. */
+html[dir="rtl"] .agent-graph,
+html[dir="rtl"] .graph-compact {
+  direction: ltr;
+}
+html[dir="rtl"] .replay-mini-scrub,
+html[dir="rtl"] .scrub {
+  direction: ltr;
+}
+
+/* ---------- Scenario cards ---------- */
+.scenario-story {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+.scenario-rules {
+  line-height: 1.55;
+}
+
+/* ---------- Traveler profiles: three kinds of limits ---------- */
+.traveler-passport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+.traveler-passport svg {
+  flex: none;
+  color: var(--blue);
+}
+.profile-groups,
+.brief-rules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.profile-group,
+.brief-group {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: #fff;
+  border-block-start: 3px solid var(--tone, var(--blue));
+}
+.profile-group[data-tone="must"],
+.brief-group[data-tone="must"] {
+  --tone: var(--ink);
+}
+.profile-group[data-tone="dest"],
+.brief-group[data-tone="dest"] {
+  --tone: var(--plum);
+  background: var(--plum-wash);
+  border-color: #e8c8da;
+}
+.profile-group[data-tone="pref"],
+.brief-group[data-tone="pref"] {
+  --tone: var(--lavender-deep);
+  background: var(--lavender-wash);
+  border-color: #dcd2fa;
+}
+.profile-group h4,
+.brief-group h3 {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tone, var(--ink));
+}
+.profile-group ul,
+.brief-group ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-group li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.profile-group li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--tone, var(--blue));
+}
+.brief-group li {
+  position: relative;
+  padding-inline-start: 14px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.brief-group li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone, var(--blue));
+}
+.brief-group .muted,
+.profile-group .muted,
+.brief-group .fine {
+  margin: 0;
+  font-size: 13.5px;
+}
+.traveler-detail-body > .fine {
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .profile-groups,
+  .brief-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Replay explanations ---------- */
+.step-why {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.step-why b {
+  color: var(--ink);
+}
+.step-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+}
+.step-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.step-points li svg {
+  flex: none;
+  margin-top: 3px;
+}
+.step-points li[data-tone="ok"] svg {
+  color: var(--good);
+}
+.step-points li[data-tone="bad"] svg {
+  color: var(--plum);
+}
+.step-points li[data-tone="note"] svg {
+  color: var(--blue);
+}
+.step-points li[data-tone="bad"] {
+  color: var(--ink);
+}
+.point-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 8px 4px 0;
+  border-radius: 50%;
+  background: var(--ink-mute);
+}
+.step-tech {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.step-tech summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blue);
+  cursor: pointer;
+}
+.step-tech summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.step-tech-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.step-tech-body p {
+  margin: 4px 0 0;
+}
+.step-records {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.step-records li {
+  overflow-wrap: anywhere;
+}
+.step-records code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ---------- Alternatives that relax a rule ---------- */
+.alt-notes {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.alt-warning,
+.alt-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-s);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.alt-warning {
+  background: var(--plum-wash);
+  border: 1px solid #e8c8da;
+  color: var(--ink);
+}
+.alt-warning svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--plum);
+}
+.alt-note {
+  background: var(--blue-wash);
+  color: var(--ink-soft);
+}
+.alt-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--blue);
+}
+
+/* ---------- About: technology ---------- */
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tech-details {
+  margin-top: 4px;
+}
+.tech-details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--blue);
+  cursor: pointer;
+}
+.tech-details ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+html[lang="he"] *,
+html[lang="he"] *::before {
+  font-style: normal !important;
+}
+
+/* ---------- Scenario cards: shared rows so titles, facts and buttons line up across a row ---------- */
+@media (min-width: 900px) {
+  @supports (grid-template-rows: subgrid) {
+    .scenario-panel {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 8;
+      row-gap: 0;
+    }
+    .scenario-panel > * {
+      margin: 0;
+    }
+    .scenario-panel > * + * {
+      margin-top: 14px;
+    }
+    .scenario-panel > .scenario-panel-top {
+      grid-row: 1;
+    }
+    .scenario-panel > .scenario-title {
+      grid-row: 2;
+    }
+    .scenario-panel > .scenario-story {
+      grid-row: 3;
+    }
+    .scenario-panel > .scenario-meta {
+      grid-row: 4;
+      align-self: start;
+    }
+    .scenario-panel > .scenario-rules {
+      grid-row: 5;
+      align-self: start;
+    }
+    .scenario-panel > .scenario-decision {
+      grid-row: 6;
+    }
+    .scenario-panel > .scenario-links {
+      grid-row: 7;
+      align-self: end;
+    }
+    .scenario-panel > .scenario-he {
+      grid-row: 8;
+    }
+  }
+}
+
+/* ---------- Replay timeline and scenario switcher ---------- */
+.timeline-text {
+  flex: 1;
+}
+/* S1 to S4 always read left to right, like the step counter. */
+.seg {
+  direction: ltr;
+}
+
+
+
+/* ---------- Narrow screens: keep logo, language switch and menu on one line ---------- */
+@media (max-width: 899px) {
+  .site-header-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .lang-switch button {
+    min-width: 40px;
+    padding: 0 9px;
+  }
+}
+@media (max-width: 420px) {
+  .logo-word {
+    font-size: 22px;
+  }
+  .header-tools {
+    gap: 8px;
+  }
+  .lang-switch button {
+    min-width: 38px;
+    padding: 0 8px;
+  }
+}
+
+/* Hebrew headlines are wider per character than the Latin display face: scale the hero title to fit. */
+@media (max-width: 899px) {
+  html[lang="he"] .hero-title {
+    font-size: min(76px, 12.4cqw);
+  }
+}
+
+
+/* =====================================================================================
+   Card system: cards that share a row have the same height, with headings, content and
+   bottom elements starting at the same places. Stacked cards keep their natural height.
+   ===================================================================================== */
+.plan-grid,
+.brief-rules,
+.profile-groups {
+  align-items: stretch;
+}
+.plan-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.plan-block > .fine {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.plan-block > .tech-ids {
+  margin-top: auto;
+}
+.sc-meta {
+  margin-top: 6px;
+}
+
+/* ---------- Transport, stays and documents ---------- */
+.legs > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+}
+.legs > li:first-child {
+  padding-top: 4px;
+}
+.leg-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--blue-wash);
+  color: var(--blue);
+}
+.leg-icon[data-mode="bus"] {
+  background: var(--turquoise-wash);
+  color: var(--turquoise-deep);
+}
+.leg-icon[data-mode="document"] {
+  background: var(--lavender-wash);
+  color: var(--lavender-deep);
+}
+.leg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13.5px;
+  color: var(--ink-mute);
+}
+.leg-dir {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--blue-wash);
+  color: var(--blue-deep);
+}
+.leg-dir[data-dir="return"] {
+  background: var(--lavender-wash);
+  color: var(--lavender-deep);
+}
+.leg-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.avatar-stack {
+  display: inline-flex;
+}
+.avatar-stack .avatar {
+  box-shadow: 0 0 0 2px #fff;
+}
+.avatar-stack .avatar + .avatar {
+  margin-inline-start: -8px;
+}
+.room-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.room-list > li {
+  display: grid;
+  grid-template-columns: minmax(8.5em, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13.5px;
+}
+.room-label {
+  color: var(--ink-soft);
+}
+.room-label b {
+  color: var(--ink);
+}
+.room-guests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.tech-ids {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.tech-ids summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue);
+  cursor: pointer;
+}
+.tech-ids p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-mute);
+  overflow-wrap: anywhere;
+}
+.tech-ids code {
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .room-list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .legs > li {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .legs > li > .row-price {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Scenario header on narrow screens ---------- */
+@media (max-width: 700px) {
+  .sc-banner {
+    flex-wrap: wrap;
+  }
+  .sc-banner .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    margin-inline-start: 0;
+  }
+  .sc-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Destination cards: why a destination cannot be planned as requested ---------- */
+.why {
+  background: linear-gradient(180deg, #fff 0%, #fcfaff 100%);
+}
+.conflict-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.6vw, 20px);
+  margin-top: 20px;
+  align-items: stretch;
+}
+.conflict {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: #fff;
+  box-shadow: var(--shadow-s);
+}
+.conflict-photo {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  overflow: hidden;
+  background: var(--lavender-wash);
+}
+.conflict-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.82);
+}
+.conflict-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(91, 73, 196, 0.14));
+}
+.conflict-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px 0;
+}
+.conflict-icons {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+.conflict-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--plum-wash);
+  color: var(--plum);
+}
+.conflict-head h4 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.conflict-title {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--plum);
+}
+.conflict-text {
+  margin: 0;
+  padding: 12px 18px 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.conflict-figures {
+  display: grid;
+  align-content: end;
+  margin: 14px 0 0;
+  padding: 0 18px;
+}
+.conflict-figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 13.5px;
+}
+.conflict-figures dt {
+  color: var(--ink-mute);
+}
+.conflict-figures dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.conflict-figures > div[data-emphasis] dd {
+  color: var(--plum);
+}
+.conflict-details {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.conflict-figures + .conflict-details {
+  margin-top: 12px;
+}
+.conflict-details summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blue);
+  cursor: pointer;
+}
+.conflict-details summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.conflict-details-body {
+  display: grid;
+  gap: 6px;
+  padding: 0 18px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.conflict-details-body p {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  @supports (grid-template-rows: subgrid) {
+    .conflict {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 5;
+      row-gap: 0;
+    }
+    .conflict > .conflict-photo {
+      grid-row: 1;
+    }
+    .conflict > .conflict-head {
+      grid-row: 2;
+    }
+    .conflict > .conflict-text {
+      grid-row: 3;
+    }
+    .conflict > .conflict-figures {
+      grid-row: 4;
+      align-content: start;
+    }
+    .conflict > .conflict-details {
+      grid-row: 5;
+      margin-top: 12px;
+    }
+  }
+}
+@media (max-width: 899px) {
+  .conflict-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conflict {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conflict-photo {
+    aspect-ratio: 16 / 6;
+  }
+}
+
+/* No trade-offs: the budget takes the full width and the note becomes a slim row instead of an empty card. */
+.plan-grid-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.plan-block[data-empty] {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 16px;
+}
+.plan-block[data-empty] h4,
+.plan-block[data-empty] p {
+  margin: 0;
+}
