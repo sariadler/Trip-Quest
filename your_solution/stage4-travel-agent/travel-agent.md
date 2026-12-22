@@ -31,6 +31,8 @@ The Travel Agent runs the whole planning workflow: it decides feasibility from v
 - Never treats a failed AI proposal as proof of infeasibility. Infeasibility comes only from the exhaustive screening.
 - Never writes official outputs after a technical failure or an unresolved negotiation.
 - Preferences (wishes) stay non-binding. Unmet wishes are reported in `tradeoffs`.
+- Budget transparency. When an alternative relaxes `budget`, final assembly states, from the engine's verified numbers only, the group cost and its excess and, for every traveler over a personal cap, that traveler's cost, cap and excess, together with the decision this puts to Noa. Assembly raises an error instead of omitting one (`_require_budget_disclosure`), and the Traveler Advocate's review is rejected, visibly in the trace as a `travel_agent` `veto`, if it leaves a verified overrun out. The overrun lines are written by Python, so they do not depend on the model.
+- Accommodation split. When the group sleeps in more than one hotel on the same night, a non-blocking tradeoff lists the affected travelers and the verified hotel assignments. A reason is quoted only when the Logistics Agent recorded one (labelled as not verified separately); otherwise the tradeoff says none was recorded and gives the verified hotel facts. Sharing a hotel is not a hard constraint and does not change feasibility.
 
 ## Order of work and dependencies
 1. **Screen feasibility (Python).** Exhaustive search over the supplied logistics. Activities are optional and non-negative, so a valid plan exists if and only if a valid logistics package exists.

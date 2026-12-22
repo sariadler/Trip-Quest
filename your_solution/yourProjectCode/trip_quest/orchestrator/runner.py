@@ -15,6 +15,8 @@ from trip_quest.orchestrator.graph import Runtime, build_graph
 from trip_quest.orchestrator.state import MAX_ROUNDS
 
 OUTPUTS_DIR = REPO_ROOT / "your_solution" / "outputs"
+# Experimental and candidate runs go here (git-ignored), never into the submission folder.
+CANDIDATES_DIR = REPO_ROOT / "your_solution" / "yourProjectCode" / "candidate_outputs"
 DEFAULT_MAX_GENERATIONS = 25
 RECURSION_LIMIT = 400
 
@@ -74,7 +76,7 @@ def _write(path: Path, payload: Any) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def write_outputs(result: dict[str, Any], out_dir: Path = OUTPUTS_DIR) -> list[Path]:
+def write_outputs(result: dict[str, Any], out_dir: Path) -> list[Path]:
     """Write the official files only for a truthful feasible or infeasible outcome."""
 
     if result["trip_plan"] is None:

@@ -711,47 +711,50 @@ def _preference_observations(
                     nature[traveler_id] += activity["category"] == "nature"
                     nightlife[traveler_id] += activity["category"] == "nightlife"
 
-    noa = travelers.get("noa")
-    if noa and "noa" in logistics.traveler_ids:
-        if "טבע" in noa.get("wishes", []) and nature.get("noa", 0) == 0:
+    # Wishes are read from every traveler in the scenario, not from fixed IDs,
+    # so the check keeps working for any scenario JSON.
+    for traveler_id in logistics.traveler_ids:
+        traveler = travelers.get(traveler_id)
+        if not traveler:
+            continue
+        wishes = traveler.get("wishes") or []
+        who = traveler_id.capitalize()
+        if "טבע" in wishes and nature.get(traveler_id, 0) == 0:
             observations.append(
                 _violation(
                     "WISH_NATURE_UNMET",
-                    "Noa asked for nature, and the candidate plan has no nature activity for her.",
+                    f"{who} asked for nature, and the candidate plan has no nature activity for them.",
                     "wish",
                     "Wish 'טבע' is a soft preference, not a hard constraint.",
                     blocking=False,
-                    traveler_ids=["noa"],
+                    traveler_ids=[traveler_id],
                 )
             )
-        if "שקט" in noa.get("wishes", []):
+        if "שקט" in wishes:
             for stay in logistics.lodging:
                 hotel = get_hotel(world, stay.hotel_id)
-                assigned = any("noa" in room.traveler_ids for room in stay.rooms)
+                assigned = any(traveler_id in room.traveler_ids for room in stay.rooms)
                 if hotel and assigned and not hotel.get("quiet"):
                     observations.append(
                         _violation(
                             "WISH_QUIET_UNMET",
-                            "Noa asked for quiet lodging, and the selected hotel is not quiet.",
+                            f"{who} asked for quiet lodging, and the selected hotel is not quiet.",
                             "wish",
                             f"{stay.hotel_id}.quiet is false.",
                             blocking=False,
-                            traveler_ids=["noa"],
+                            traveler_ids=[traveler_id],
                             item_ids=[stay.hotel_id],
                         )
                     )
-
-    itai = travelers.get("itai")
-    if itai and "חיי לילה" in itai.get("wishes", []) and "itai" in logistics.traveler_ids:
-        if nightlife.get("itai", 0) == 0:
+        if "חיי לילה" in wishes and nightlife.get(traveler_id, 0) == 0:
             observations.append(
                 _violation(
                     "WISH_NIGHTLIFE_UNMET",
-                    "Itai asked for nightlife, and the candidate plan has no nightlife activity for him.",
+                    f"{who} asked for nightlife, and the candidate plan has no nightlife activity for them.",
                     "wish",
                     "Wish 'חיי לילה' is a soft preference, not a hard constraint.",
                     blocking=False,
-                    traveler_ids=["itai"],
+                    traveler_ids=[traveler_id],
                 )
             )
     return observations

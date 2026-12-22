@@ -327,6 +327,34 @@ def test_unmet_wishes_are_non_blocking():
     assert report.passed is True
 
 
+def test_wish_observations_follow_the_scenario_wishes_not_fixed_traveler_ids():
+    """Wishes must be read from every traveler, not only from `noa` and `itai`."""
+
+    scenario = load_scenario("s1")
+    for traveler in scenario["travelers"]:
+        traveler["wishes"] = []
+    travelers = {item["id"]: item for item in scenario["travelers"]}
+    travelers["dana"]["wishes"] = ["חיי לילה"]
+    travelers["yael"]["wishes"] = ["טבע", "שקט"]
+    logistics = s1_logistics()
+    payload = s1_itinerary().model_dump()
+    for day in payload["days"]:
+        day["items"] = []
+    report = validate_plan(
+        scenario, logistics, ItineraryProposal.model_validate(payload)
+    )
+    unmet = {
+        (item.code, tuple(item.traveler_ids))
+        for item in report.violations
+        if not item.blocking and item.code.startswith("WISH_")
+    }
+    assert ("WISH_NIGHTLIFE_UNMET", ("dana",)) in unmet
+    assert ("WISH_NATURE_UNMET", ("yael",)) in unmet
+    # Nobody wished for these, so the former fixed-ID behaviour must not reappear.
+    assert not any(traveler == ("noa",) for _, traveler in unmet)
+    assert not any(traveler == ("itai",) for _, traveler in unmet)
+
+
 def test_failed_candidate_does_not_prove_infeasibility():
     scenario = load_scenario("s2")
     report = assess_feasibility(scenario)

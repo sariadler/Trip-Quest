@@ -87,10 +87,35 @@ def plan_tradeoffs(
         if draft is not None:
             entries.append((f"PARTICIPATION_{traveler_id.upper()}", draft))
 
+    split = hebrew.accommodation_split_tradeoff(logistics, scenario, world)
+    if split is not None:
+        entries.append(("ACCOMMODATION_SPLIT", split))
+
     if track.is_relaxed:
         option = next(item for item in screening.relaxed_options if item.key == track.key)
         entries.extend(hebrew.relaxation_tradeoffs(option, report, scenario, world, screening))
+    _require_budget_disclosure(report, entries)
     return entries
+
+
+def _require_budget_disclosure(report: Any, entries: list[tuple[str, dict[str, str]]]) -> None:
+    """Stop final assembly if a verified budget overrun is not in the tradeoffs.
+
+    The engine marks a relaxed budget violation as non-blocking. That must
+    never turn into silence: every such group or personal overrun needs its own
+    tradeoff entry.
+    """
+
+    codes = {code for code, _ in entries}
+    for violation in report.violations:
+        if violation.blocking:
+            continue
+        if violation.code == "GROUP_BUDGET" and "RELAXED_BUDGET" not in codes:
+            raise RuntimeError("A verified group budget overrun is missing from the tradeoffs.")
+        if violation.code == "PERSONAL_BUDGET":
+            for traveler_id in violation.traveler_ids:
+                if f"RELAXED_PERSONAL_BUDGET_{traveler_id.upper()}" not in codes:
+                    raise RuntimeError(f"A verified personal budget overrun of {traveler_id} is missing from the tradeoffs.")
 
 
 def question_problems(text: str | None, destinations: list[str], world: World) -> list[str]:

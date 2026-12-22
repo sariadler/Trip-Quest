@@ -8,6 +8,7 @@ from typing import Any
 
 from trip_quest.agent_context import build_advocate_context
 from trip_quest.agent_runtime import AgentRunError, assemble_agent_prompt, generate_structured
+from trip_quest.budget_overruns import verified_budget_overruns
 from trip_quest.contracts import TravelerReview, ValidationReport
 from trip_quest.data_access import load_scenario, load_world
 from trip_quest.gemini_client import SupportsGenerateJson
@@ -63,6 +64,7 @@ def verify_review(
             raise AgentRunError(AGENT, "Preference recommendations must stay non-binding.")
 
     _reject_invented_ids(review)
+    _require_budget_findings(review, scenario, report)
 
     if review.veto is None:
         return
@@ -82,6 +84,52 @@ def verify_review(
             AGENT,
             "Advocate veto does not match a blocking personal violation from the validation engine.",
         )
+
+
+def _require_budget_findings(
+    review: TravelerReview,
+    scenario: dict[str, Any],
+    report: ValidationReport,
+) -> None:
+    """A relaxed budget must not hide a verified overrun from the review.
+
+    When the engine reports a non-blocking GROUP_BUDGET or PERSONAL_BUDGET
+    violation, the review needs a finding for the affected traveler (any
+    traveler for the group budget) that names the violation code or states the
+    verified excess in ILS.
+    """
+
+    if not any(
+        not violation.blocking and violation.code in {"GROUP_BUDGET", "PERSONAL_BUDGET"}
+        for violation in report.violations
+    ):
+        return
+    overruns = verified_budget_overruns(report, scenario)
+
+    def mentions(text: str, code: str, excess: int) -> bool:
+        return code in text or str(excess) in text.replace(",", "")
+
+    group = overruns["group"]
+    if group is not None:
+        everything = " ".join(f"{item.summary} {item.evidence}" for item in review.findings)
+        if not mentions(everything, "GROUP_BUDGET", group["excess"]):
+            raise AgentRunError(
+                AGENT,
+                f"Advocate review omits the verified group budget overrun of {group['excess']} ILS "
+                "(cite GROUP_BUDGET and the excess in a finding).",
+            )
+    for item in overruns["personal"]:
+        own = " ".join(
+            f"{finding.summary} {finding.evidence}"
+            for finding in review.findings
+            if finding.traveler_id == item["traveler_id"]
+        )
+        if not mentions(own, "PERSONAL_BUDGET", item["excess"]):
+            raise AgentRunError(
+                AGENT,
+                f"Advocate review omits the verified personal budget overrun of {item['traveler_id']} "
+                f"({item['excess']} ILS; cite PERSONAL_BUDGET and the excess in a finding for that traveler).",
+            )
 
 
 def _reject_invented_ids(review: TravelerReview) -> None:

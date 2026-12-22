@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzePlan } from "./analysis";
 import { DataError, buildCatalog, catalog, isFeasible, loadRecordedExecution, parsePlan, parseTrace } from "./adapter";
 import { buildReplay } from "./replay";
+import { recordedText } from "../i18n/content";
 import { world } from "./world";
 import type { PlanBody } from "./types";
 
@@ -69,4 +70,56 @@ describe("plan analysis", () => {
       });
     }
   }
+});
+
+/**
+ * Outputs recorded before the final-assembly guard for budget overruns and accommodation splits existed.
+ * Their plans pass the official validator, but their tradeoffs do not state every overrun or split
+ * (for example the personal overrun of the London alternative). Any newer run must.
+ */
+const BEFORE_DISCLOSURE_GUARD = new Set(["run1", "run2", "run3", "run4", "run5"]);
+
+function allBodies() {
+  return catalog.bundles.flatMap((bundle) =>
+    (isFeasible(bundle.plan) ? [bundle.plan] : bundle.plan.alternatives).map((body, i) => ({ bundle, body, label: `${bundle.id} #${i + 1}` })),
+  );
+}
+
+describe("budget overruns and accommodation splits are visible in both languages", () => {
+  it("states every group and personal overrun of every submitted plan, in Hebrew and in English", () => {
+    for (const { bundle, body, label } of allBodies()) {
+      if (!bundle.recordedRun || BEFORE_DISCLOSURE_GUARD.has(bundle.recordedRun.runId)) continue;
+      const analysis = analyzePlan(body, bundle.scenario, world);
+      const texts = body.tradeoffs.flatMap((item) => [item.issue, item.decision, item.reason]);
+      const both = (hebrew: string) => [hebrew, recordedText(hebrew, "en").text].join(" | ");
+      const he = texts.join(" | ");
+      const en = texts.map((text) => recordedText(text, "en").text).join(" | ");
+      const money = (value: number) => `₪${value.toLocaleString("en-US")}`;
+
+      const groupLimit = bundle.scenario.group_budget_ils;
+      if (body.budget.total > groupLimit) {
+        expect(he, `${label} group overrun (he)`).toContain(`חריגה של ${body.budget.total - groupLimit} ₪`);
+        expect(en, `${label} group overrun (en)`).toContain(`excess: ${money(body.budget.total - groupLimit)}`);
+      }
+      for (const row of analysis.travelers) {
+        const cap = row.traveler.personal_budget_ils;
+        if (cap === null || row.costs.total <= cap) continue;
+        expect(he, `${label} personal overrun of ${row.traveler.id} (he)`).toContain(`חריגה של ${row.costs.total - cap} ₪`);
+        expect(en, `${label} personal overrun of ${row.traveler.id} (en)`).toContain(`excess: ${money(row.costs.total - cap)}`);
+        expect(both(he)).toBeTruthy();
+      }
+    }
+  });
+
+  it("records a group split between hotels as a tradeoff with the verified assignments (runs after the guard)", () => {
+    for (const { bundle, body, label } of allBodies()) {
+      if (!bundle.recordedRun || BEFORE_DISCLOSURE_GUARD.has(bundle.recordedRun.runId)) continue;
+      const hotels = new Set(body.lodging.map((stay) => stay.hotel_id));
+      if (hotels.size < 2) continue;
+      const split = body.tradeoffs.find((item) => item.issue.startsWith("הקבוצה לא ישנה באותו מלון"));
+      expect(split, `${label} split tradeoff`).toBeDefined();
+      for (const stay of body.lodging) expect(split!.issue, label).toContain(stay.hotel_id);
+      expect(recordedText(split!.issue, "en").original, `${label} split translated`).toBe(false);
+    }
+  });
 });

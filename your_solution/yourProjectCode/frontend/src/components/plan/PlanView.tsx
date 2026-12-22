@@ -5,9 +5,10 @@ import { photoFor, imageUrl } from "../../data/destinations";
 import { world } from "../../data/world";
 import type { PlanBody, Scenario } from "../../data/types";
 import { destinationCountry, destinationName, travelerLabel } from "../../data/vocab";
-import { entityName, wishLabel } from "../../i18n/content";
+import { entityName, recordedText, wishLabel } from "../../i18n/content";
 import { useI18n } from "../../i18n";
 import { Avatar } from "../Avatar";
+import { HebrewText } from "../HebrewText";
 import { Recorded } from "../Recorded";
 import { Itinerary } from "./Itinerary";
 
@@ -46,6 +47,23 @@ function TechIds({ ids }: { ids: string[] }) {
       <p>
         <span className="step-recorded-label">{t("plan.techIds")}</span> <code dir="ltr">{ids.join(" · ")}</code>
       </p>
+    </details>
+  );
+}
+
+/** In English, the original Hebrew of a translated recorded text stays available in a collapsed block. */
+function OriginalRecorded({ texts }: { texts: string[] }) {
+  const { t, lang } = useI18n();
+  if (lang !== "en" || texts.every((text) => recordedText(text, "en").original)) return null;
+  return (
+    <details className="tech-ids">
+      <summary>{t("plan.techDetails")}</summary>
+      <p>
+        <span className="step-recorded-label">{t("plan.recordedBy")}</span>
+      </p>
+      {texts.map((text, i) => (
+        <HebrewText key={i} as="p" text={text} />
+      ))}
     </details>
   );
 }
@@ -258,6 +276,7 @@ export function PlanView({ plan, scenario }: Props) {
                   </p>
                   <Recorded as="p" text={item.decision} />
                   <Recorded as="p" className="muted" text={item.reason} />
+                  <OriginalRecorded texts={[item.issue, item.decision, item.reason]} />
                 </li>
               ))}
             </ul>

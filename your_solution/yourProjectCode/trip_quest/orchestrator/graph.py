@@ -436,11 +436,16 @@ def build_graph(rt: Runtime):
             return _technical(exc, track.key, track.round)
         except ContractFailure as exc:
             track.review, track.veto_status, track.veto_note = None, "none", None
+            # The review is advisory, so the flow continues, but the rejection is part of the
+            # official trace: nothing about the Advocate's missing review may stay invisible.
             return {
                 "tracks": {track.key: track},
                 "events": [
                     log_event("decision", f"Advocate review rejected (contract): {_short(str(exc), 200)}",
-                              track.round, track=track.key)
+                              track.round, track=track.key),
+                    agent_event("travel_agent", "veto",
+                                f"סקירת סוכן המטיילים נדחתה כי היא לא עומדת בחוזה: {_short(str(exc), 160)}",
+                                track.round, track=track.key, recipient="traveler_advocate"),
                 ],
             }
         track.review, track.veto_status, track.veto_note = review, status, note

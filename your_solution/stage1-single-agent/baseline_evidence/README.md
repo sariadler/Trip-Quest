@@ -12,4 +12,9 @@ For each executed scenario, the runner writes:
 
 Existing evidence files are never overwritten. If a rerun is needed, move the old folder aside first.
 
-No Gemini runs have been stored here yet.
+Stored runs (one generation request each, model `gemini-3.5-flash-lite`, 2026-12-19):
+
+- `s2/`: original single-agent response for scenario `s2`
+- `s3/`: original single-agent response for scenario `s3`
+
+These files are the unmodified originals. The analysis of their failures is in `../failure-log.md`.

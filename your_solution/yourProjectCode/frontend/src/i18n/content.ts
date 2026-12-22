@@ -1,5 +1,7 @@
 import { getLang, type Lang } from "./core";
+import { DESTINATION_NAMES, TRAVELER_NAMES } from "./names";
 import { RECORDED_EN } from "./recorded.en";
+import { translateTemplate } from "./templates";
 
 /**
  * Centralized local translations of the project's own content: scenario texts, traveler notes,
@@ -7,23 +9,11 @@ import { RECORDED_EN } from "./recorded.en";
  * official JSON files are never modified; Hebrew is simply read from them.
  */
 
-export const TRAVELER_NAMES: Record<string, Record<Lang, string>> = {
-  noa: { en: "Noa", he: "נועה" },
-  dana: { en: "Dana", he: "דנה" },
-  itai: { en: "Itai", he: "איתי" },
-  ran: { en: "Ran", he: "רן" },
-  yael: { en: "Yael", he: "יעל" },
-};
+export { DESTINATION_NAMES, TRAVELER_NAMES };
 
 export function travelerName(id: string, lang: Lang = getLang()): string {
   return TRAVELER_NAMES[id]?.[lang] ?? id.charAt(0).toUpperCase() + id.slice(1);
 }
-
-export const DESTINATION_NAMES: Record<string, Record<Lang, { name: string; country: string }>> = {
-  ETH: { en: { name: "Eilat", country: "Israel" }, he: { name: "אילת", country: "ישראל" } },
-  ATH: { en: { name: "Athens", country: "Greece" }, he: { name: "אתונה", country: "יוון" } },
-  LON: { en: { name: "London", country: "United Kingdom" }, he: { name: "לונדון", country: "בריטניה" } },
-};
 
 export const SCENARIO_TEXT_EN: Record<string, { title: string; story: string }> = {
   s1: {
@@ -157,7 +147,7 @@ export interface Recorded {
 /** Text recorded in the saved outputs. Shown translated in English when a translation exists. */
 export function recordedText(hebrew: string, lang: Lang = getLang()): Recorded {
   if (lang === "en") {
-    const translation = RECORDED_EN[hebrew];
+    const translation = RECORDED_EN[hebrew] ?? translateTemplate(hebrew);
     if (translation) return { text: translation, original: false };
   }
   return { text: hebrew, original: true };

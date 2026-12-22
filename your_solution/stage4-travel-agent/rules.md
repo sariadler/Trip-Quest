@@ -23,6 +23,26 @@ All rules below are enforced in Python (`trip_quest/orchestrator/routing.py` and
 | An earlier candidate passed every check | `revert_to_verified` is added |
 | Nothing else is legal | `escalate` |
 
+## Official basis and interpretation of the round limit
+
+**What the official material says.** Only one sentence defines the limit: in `instructions_and_data/output-format/README.md` the trace field `round` is "the number of the correction round (up to 3)". The official validator (`validate.py`, `check_trace`) enforces exactly that and nothing more: every trace event must have `round <= 3`. The example trace uses round 1 for the first proposals and round 2 for the correction. The root README, the stage READMEs and the scenario files contain no other statement about rounds, and nothing about alternatives or repairs.
+
+**What is not defined.** The documents do not say whether the limit applies to a whole scenario or to each plan, how the alternatives of an infeasible scenario are counted, or whether a deterministic repair counts. No stricter or looser rule is supported by the text, so none is added.
+
+**Interpretation implemented (the conservative one for every case the text allows):**
+1. `round` is a plan-track counter, and no event of any track has a round above 3. Round 1 is the first proposal and review, so a track has at most two corrections (rounds 2 and 3). This is the strictest reading of "up to 3" that matches the example trace.
+2. A **track** is the main plan of a feasible scenario, or one alternative of an infeasible scenario. Each alternative is a different plan with its own relaxed constraint, proposed from scratch by the Logistics Agent, so its counter starts again at 1. In `trace_s4.json` this is visible as the round going from 3 back to 1 when the next alternative starts. The negotiation of one plan never exceeds three rounds. The alternatives are searched one after another and are separate from the (failed) attempt to satisfy the original constraints; that attempt is not a negotiation, because the exhaustive screening proved it impossible before any agent was called.
+3. **Deterministic repairs count.** The remove-only correction (`strip_flagged_items`) opens a new round exactly like a specialist revision, is traced as a `revise` event with its traveler impact, and is fully revalidated and reviewed in that round. Nothing is changed after round 3, and final assembly never edits a plan.
+4. At round 3 only `approve`, `revert_to_verified` (an earlier candidate that already passed every check, no change is made) or `escalate` remain.
+5. Infrastructure retries of one Gemini call (at most 4 attempts) are not correction rounds; they never change a proposal.
+
+**Evidence.**
+- Tests: `tests/test_round_compliance.py` reads every recorded `run_log.json` and checks that no track passes round 3, that rounds never go backwards, and that corrections only open rounds 2 and 3. `tests/test_submitted_outputs.py` checks the same on the submitted traces. `tests/test_orchestrator.py` covers the round limit, the last round offering no correction and a repeated strip opening a new round.
+- Recorded runs: all runs from `run3` on follow rule 3. `run1` and `run2` (first orchestrator version, commits `107e035` and `84eca1c`) applied the remove-only repair inside the same round as a revision, so one round shows two corrections; the round number still never exceeded 3, and neither run produced a submitted file. The round-counted corrections were introduced in commit `d28c9a2`.
+- Submitted `trace_s4.json`: each of the three tracks has rounds that stay between 1 and 3.
+
+**Risk, stated plainly.** A reviewer could read "maximum three correction rounds" as one budget for the whole `s4` negotiation. The documents do not say that, and a global budget would make it impossible to prepare the two complete alternatives that the official instructions require (each needs its own proposal and checks). If such a reading is ever required, the change is local (`MAX_ROUNDS` shared across tracks in `graph.py`), but it would be a stricter requirement than the text supports.
+
 ## Quality comparison between verified candidates
 Lower is better, compared in this order (`orchestrator/quality.py`): travelers with no activity; traveler-days without activity on full days; avoidable misses of shared items (the traveler was allowed, the time fits, and they could afford it); then more activities for the least served traveler; more distinct activities; more shared items. It is a soft comparison: it never blocks a valid plan and never adds a hard constraint. The best verified candidate is kept by this key, not just the latest one.
 

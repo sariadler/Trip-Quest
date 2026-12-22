@@ -46,6 +46,7 @@ Follow these rules:
 - Issue a binding veto only when the validation report already contains a blocking personal violation for that traveler, and cite that exact violation_code.
 - Do not treat a wish observation such as WISH_NIGHTLIFE_UNMET as a hard violation.
 - Separate hard violations from soft preferences in both findings and recommendations.
+- If relaxed_budget_overruns is not null, the plan exceeds a budget that was explicitly relaxed. Never leave that out. For the group overrun write a finding that cites GROUP_BUDGET and the exact excess in ILS. For every traveler listed under personal, write a finding for that traveler that cites PERSONAL_BUDGET and the exact excess in ILS. Copy the numbers from relaxed_budget_overruns. A relaxed budget violation is not a veto, but it must be visible.
 
 Return one JSON object that matches TravelerReview. Do not add extra fields.
 <!-- END_AGENT_PROMPT -->
@@ -70,3 +71,8 @@ The isolated test is a deliberately flawed candidate plan for scenario `s2`: `AT
 ## Lesson learned
 
 The quality of the review depended on what context the agent received, not on how strict the prompt was. When the advocate saw only the engine's violation codes, it repeated them. When it also received eligibility causes, the scheduled items with dates, and the real hotel and activity records for the destination, it produced specific, grounded alternatives. Because its veto is limited to fixed traveler-protection codes and every cited ID is checked against the world data, a fluent but invented argument cannot block a plan.
+
+
+## Later change (Stage 4 audit follow-up)
+
+After the isolated test above, one rule was added to the runtime prompt and to `verify_review`: when the engine reports a non-blocking budget violation because the budget was explicitly relaxed (`relaxed_budget_overruns` in the context), the review must contain a finding for the group (`GROUP_BUDGET`) and for each overrunning traveler (`PERSONAL_BUDGET`) that cites the code or the verified excess in ILS. The isolated `s2` test case does not relax the budget, so this rule is not triggered by it and `test_output.json` is unchanged (it is the original run, produced with the earlier prompt).

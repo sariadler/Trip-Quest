@@ -113,14 +113,36 @@ def greedy_itinerary(
     return build
 
 
-def review(*, veto: dict[str, Any] | None = None, recommendations: list[dict] | None = None):
+def review(
+    *,
+    veto: dict[str, Any] | None = None,
+    recommendations: list[dict] | None = None,
+    cite_overruns: bool = True,
+):
+    """A compliant review. With ``cite_overruns`` it copies every relaxed-budget overrun from the context."""
+
     def build(context: dict[str, Any]) -> dict[str, Any]:
         travelers = [t["id"] for t in context["original_travelers"]]
+        findings = [
+            {"traveler_id": t, "kind": "participation", "summary": "reviewed", "evidence": "engine report"}
+            for t in travelers
+        ]
+        overruns = context.get("relaxed_budget_overruns")
+        if cite_overruns and overruns:
+            if overruns["group"]:
+                findings.append({
+                    "traveler_id": travelers[0], "kind": "verified_hard_constraint",
+                    "summary": f"GROUP_BUDGET exceeded by {overruns['group']['excess']} ILS",
+                    "evidence": "relaxed_budget_overruns.group",
+                })
+            for item in overruns["personal"]:
+                findings.append({
+                    "traveler_id": item["traveler_id"], "kind": "verified_hard_constraint",
+                    "summary": f"PERSONAL_BUDGET exceeded by {item['excess']} ILS",
+                    "evidence": "relaxed_budget_overruns.personal",
+                })
         return {
-            "findings": [
-                {"traveler_id": t, "kind": "participation", "summary": "reviewed", "evidence": "engine report"}
-                for t in travelers
-            ],
+            "findings": findings,
             "recommendations": recommendations or [],
             "tradeoffs": [],
             "veto": veto,

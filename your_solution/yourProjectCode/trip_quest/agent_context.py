@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from trip_quest.budget_overruns import verified_budget_overruns
 from trip_quest.contracts import (
     ItineraryProposal,
     LogisticsProposal,
@@ -276,11 +277,17 @@ def build_advocate_context(payload: dict[str, Any]) -> dict[str, Any]:
         _activity_record(activity, dates)
         for activity in filter_activities(world, city=logistics.destination)
     ]
+    overruns = None
+    if "budget" in relax and report.computed_budget is not None:
+        found = verified_budget_overruns(report, scenario)
+        if found["group"] is not None or found["personal"]:
+            overruns = found
     return {
         "agent": "advocate",
         "scenario_id": scenario["scenario_id"],
         "trip": scenario["trip"],
         "original_travelers": _travelers(scenario),
+        "relaxed_budget_overruns": overruns,
         "candidate_logistics": logistics.model_dump(),
         "candidate_itinerary": itinerary.model_dump(),
         "scheduled_items": _scheduled_items(itinerary),

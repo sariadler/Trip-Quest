@@ -17,6 +17,7 @@ from trip_quest.contracts import (
     ValidationReport,
     Violation,
 )
+from trip_quest.budget_overruns import verified_budget_overruns
 from trip_quest.data_access import World, get_hotel, weekday_code
 from trip_quest.feasibility import Blocker, RelaxedOption, ScreeningResult
 from trip_quest.orchestrator.routing import DATE_PATTERN
@@ -439,6 +440,154 @@ def strip_summary(impact: dict[str, list[str]], scenario: dict[str, Any]) -> str
     )
 
 
+BUDGET_CODES = ("GROUP_BUDGET", "PERSONAL_BUDGET")
+
+
+def organizer_id(scenario: dict[str, Any]) -> str:
+    """The traveler who decides for the group (Noa in the supplied scenarios)."""
+
+    ids = [traveler["id"] for traveler in scenario["travelers"]]
+    return "noa" if "noa" in ids else ids[0]
+
+
+def budget_relaxation_tradeoffs(
+    option: RelaxedOption,
+    report: ValidationReport,
+    scenario: dict[str, Any],
+    world: World,
+) -> list[tuple[str, dict[str, str]]]:
+    """One tradeoff for the group budget and one for each personal budget that is exceeded.
+
+    The practical consequence for the decision maker is stated in the group
+    entry (or in the personal entry when only a personal cap is exceeded).
+    """
+
+    overruns = verified_budget_overruns(report, scenario)
+    group, personal = overruns["group"], overruns["personal"]
+    decider = name_of(scenario, organizer_id(scenario))
+    place = city(world, option.destination)
+    affected = ", ".join(
+        f"{name_of(scenario, item['traveler_id'])} ({item['excess']} ₪)" for item in personal
+    )
+    entries: list[tuple[str, dict[str, str]]] = []
+    if group is not None:
+        decision = f"החלופה דורשת אישור של {decider} לחריגה מתקציב הקבוצה"
+        if personal:
+            decision += f", ולחריגה מהתקרה האישית של: {affected}"
+        entries.append(
+            (
+                "RELAXED_BUDGET",
+                {
+                    "traveler_id": organizer_id(scenario),
+                    "issue": (
+                        f"החלופה עולה {group['cost']} ₪, מעל תקציב הקבוצה של {group['limit']} ₪ "
+                        f"(חריגה של {group['excess']} ₪)"
+                    ),
+                    "decision": decision,
+                    "reason": (
+                        f"החבילה הזולה ביותר ב-{place} שעומדת בכל שאר האילוצים, בלי אף פעילות, "
+                        f"עולה {option.search.witness_total} ₪, כבר מעל התקציב. אם {decider} מאשרת, "
+                        f"הקבוצה משלמת {group['excess']} ₪ מעבר למה שהוקצה"
+                    ),
+                },
+            )
+        )
+    for item in personal:
+        traveler_id = item["traveler_id"]
+        who = name_of(scenario, traveler_id)
+        entries.append(
+            (
+                f"RELAXED_PERSONAL_BUDGET_{traveler_id.upper()}",
+                {
+                    "traveler_id": traveler_id,
+                    "issue": (
+                        f"העלות האישית של {who} היא {item['cost']} ₪, מעל התקרה האישית של {item['limit']} ₪ "
+                        f"(חריגה של {item['excess']} ₪)"
+                    ),
+                    "decision": f"{who} נוסע/ת רק אם {decider} מאשרת חריגה מהתקרה האישית",
+                    "reason": (
+                        "התקרה האישית היא אילוץ קשיח בתרחיש, והחלופה משחררת אותו יחד עם תקציב הקבוצה. "
+                        f"אישור החלופה פירושו ש{who} עובר/ת את התקרה שלו/ה ב-{item['excess']} ₪"
+                    ),
+                },
+            )
+        )
+    return entries
+
+
+def accommodation_split(logistics: LogisticsProposal) -> list[dict[str, Any]]:
+    """Groups of travelers who share a hotel on a night when the group is split.
+
+    Returns one record per hotel, with its travelers and the nights covered,
+    or an empty list when every traveler sleeps in the same hotel every night.
+    """
+
+    from datetime import date, timedelta
+
+    per_night: dict[str, dict[str, list[str]]] = {}
+    for stay in logistics.lodging:
+        start, end = date.fromisoformat(stay.check_in), date.fromisoformat(stay.check_out)
+        for offset in range((end - start).days):
+            night = (start + timedelta(days=offset)).isoformat()
+            for room in stay.rooms:
+                per_night.setdefault(night, {}).setdefault(stay.hotel_id, []).extend(room.traveler_ids)
+    split_nights = {night: hotels for night, hotels in per_night.items() if len(hotels) > 1}
+    if not split_nights:
+        return []
+    merged: dict[str, dict[str, Any]] = {}
+    for night, hotels in sorted(split_nights.items()):
+        for hotel_id, travelers in hotels.items():
+            entry = merged.setdefault(hotel_id, {"hotel_id": hotel_id, "traveler_ids": [], "nights": 0})
+            for traveler in travelers:
+                if traveler not in entry["traveler_ids"]:
+                    entry["traveler_ids"].append(traveler)
+            entry["nights"] += 1
+    return list(merged.values())
+
+
+def accommodation_split_tradeoff(
+    logistics: LogisticsProposal, scenario: dict[str, Any], world: World
+) -> dict[str, str] | None:
+    """Non-blocking group tradeoff when the group sleeps in more than one hotel.
+
+    The reason is the Logistics Agent's recorded note when it wrote one,
+    labelled as unverified. Otherwise the text says that no reason was
+    recorded and lists only verified facts from the hotel records. Nothing is
+    invented, and shared accommodation is not required by any rule.
+    """
+
+    groups = accommodation_split(logistics)
+    if not groups:
+        return None
+    assignments = "; ".join(
+        f"{names(scenario, group['traveler_ids'])} ב-{hotel_name(world, group['hotel_id'])} ({group['hotel_id']})"
+        for group in groups
+    )
+    facts = []
+    for group in groups:
+        hotel = get_hotel(world, group["hotel_id"]) or {}
+        facts.append(
+            f"{group['hotel_id']}: {hotel.get('stars', '?')} כוכבים, {hotel.get('steps', '?')} מדרגות, "
+            f"{'שקט' if hotel.get('quiet') else 'לא מסומן כשקט'}, "
+            f"{hotel.get('room_price_per_night', {}).get('single', '?')} ₪ ללילה לחדר יחיד "
+            f"ו-{hotel.get('room_price_per_night', {}).get('double', '?')} ₪ לחדר זוגי"
+        )
+    note = (getattr(logistics, "notes", None) or "").strip()
+    if note:
+        why = f"נימוק כפי שנרשם בהצעת סוכן הלוגיסטיקה (לא אומת בנפרד): \"{note[:300]}\""
+    else:
+        why = "סוכן הלוגיסטיקה לא רשם נימוק לפיצול"
+    return {
+        "traveler_id": organizer_id(scenario),
+        "issue": f"הקבוצה לא ישנה באותו מלון: {assignments}",
+        "decision": f"הקבוצה מפוצלת בין {len(groups)} מלונות; הפיצול אינו אילוץ קשיח ואינו נפסל",
+        "reason": (
+            f"{why}. עובדות מאומתות מנתוני המלונות: {'; '.join(facts)}. "
+            "בנתונים אין מידע על המרחק בין המלונות, ולכן הנוסעים לא נמצאים באותו מקום בלילה"
+        ),
+    }
+
+
 def relaxation_tradeoffs(
     option: RelaxedOption,
     report: ValidationReport,
@@ -452,20 +601,7 @@ def relaxation_tradeoffs(
     blockers = screening.destinations[option.destination].blockers
     for relax in option.relax:
         if relax == "budget" and report.computed_budget:
-            entries.append(
-                (
-                    "RELAXED_BUDGET",
-                    {
-                        "traveler_id": "noa",
-                        "issue": f"החלופה עולה {report.computed_budget.total} ₪, מעל תקציב הקבוצה של {scenario['group_budget_ils']} ₪",
-                        "decision": "החלופה דורשת אישור לחריגה מהתקציב",
-                        "reason": (
-                            f"החבילה הזולה ביותר ב-{city(world, option.destination)} שעומדת בכל שאר האילוצים, "
-                            f"בלי אף פעילות, עולה {option.search.witness_total} ₪, כבר מעל התקציב"
-                        ),
-                    },
-                )
-            )
+            entries.extend(budget_relaxation_tradeoffs(option, report, scenario, world))
         elif relax == "passport":
             for blocker in blockers:
                 if blocker.code == "PASSPORT_INVALID":
@@ -486,7 +622,7 @@ def relaxation_tradeoffs(
                 (
                     "RELAXED_ABROAD_ONLY",
                     {
-                        "traveler_id": "noa",
+                        "traveler_id": organizer_id(scenario),
                         "issue": f"{city(world, option.destination)} היא יעד בארץ, וההנהלה דרשה חו\"ל",
                         "decision": "החלופה נשארת בארץ",
                         "reason": "החלופה משחררת את דרישת החו\"ל, ולכן היא דורשת החלטה של נועה",

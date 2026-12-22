@@ -106,14 +106,36 @@ Set-Location your_solution\yourProjectCode
 Live run of one scenario, or of all four, with a shared generation budget:
 
 ```powershell
-.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s2 --live --max-generations 25 --evidence-dir ..\stage4-travel-agent\evidence\live
-.\.venv\Scripts\python.exe -m trip_quest.run_trip --all --live --max-generations 80 --evidence-dir ..\stage4-travel-agent\evidence\live
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s4 --live --max-generations 40 --evidence-dir ..\stage4-travel-agent\evidence\run6
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --all --live --max-generations 80 --evidence-dir ..\stage4-travel-agent\evidence\run6
 ```
 
-Official files are written to `your_solution/outputs/` only for a `feasible` or `infeasible` outcome. A technical failure or an unresolved negotiation writes no official file; the evidence folder still records what happened.
+**Output protection.** A live run never writes into `your_solution/outputs/` (the submission) by default.
+
+- Without `--out-dir` it writes a candidate to `candidate_outputs/<UTC timestamp>/` (git-ignored).
+- `--out-dir <folder>` chooses another folder. Pointing it at `your_solution/outputs/` is refused unless `--overwrite-official` is also given.
+- It refuses to replace existing candidate files, and it refuses to reuse an evidence folder that already exists (`<evidence-dir>/<scenario>`), so earlier evidence is never overwritten. These checks run before any model call.
+
+**Promoting a candidate.** A candidate becomes official only after it is checked, deliberately and by hand:
+
+1. Run the official validator on the candidate folder: `py -3.13 instructions_and_data\selfValidationTool\validate.py <candidate folder>`.
+2. Run the independent checks (`tests/test_submitted_outputs.py` logic) and compare with the current outputs: authentic infeasibility evidence, at least two complete alternatives, only declared relaxations, every group and personal overrun stated, accurate trace and rounds, and no drop in traveler participation.
+3. Copy the verified `trip_plan_<sid>.json` and `trace_<sid>.json` into `your_solution/outputs/` and update the evidence references. Generated files are never edited by hand.
+
+An outcome that is not `feasible` or `infeasible` (a technical failure or an unresolved negotiation) writes no output file; the evidence folder still records what happened.
 
 Official output validation, from the repository root:
 
 ```powershell
 py -3.13 instructions_and_data\selfValidationTool\validate.py
+```
+
+## Frontend (read-only viewer of the recorded results)
+
+`frontend/` is a React + TypeScript + Vite app that shows the saved plans, traces and agent replays in English and Hebrew. It calls no model and holds no secrets. It reads the repository's own JSON files (scenarios, `outputs/`, `stage4-travel-agent/evidence/`, `data/`), so build it from a full checkout of the repository. See `frontend/README.md`.
+
+```powershell
+Set-Location your_solution\yourProjectCode\frontend
+npm ci
+npm run typecheck; npm test; npm run build
 ```
