@@ -15,15 +15,18 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-OUTPUTS = REPO_ROOT / "your_solution" / "outputs"
+# By default these tests read the submission. To check a candidate before promoting it, point
+# TRIPQUEST_OUTPUTS_DIR at the candidate folder and TRIPQUEST_SCENARIOS at the scenarios it holds.
+OUTPUTS = Path(os.environ.get("TRIPQUEST_OUTPUTS_DIR") or REPO_ROOT / "your_solution" / "outputs").resolve()
 EVIDENCE = REPO_ROOT / "your_solution" / "stage4-travel-agent" / "evidence"
 VALIDATOR_PATH = REPO_ROOT / "instructions_and_data" / "selfValidationTool" / "validate.py"
-SCENARIOS = ("s1", "s2", "s3", "s4")
+SCENARIOS = tuple(os.environ.get("TRIPQUEST_SCENARIOS", "s1,s2,s3,s4").split(","))
 ACTIONS = {"propose", "veto", "revise", "approve", "escalate"}
 RELAX_KEYS = {"budget", "passport", "abroad_only", "everyone_travels"}
 
@@ -47,7 +50,7 @@ def _scenario(sid: str) -> dict:
     return _load(REPO_ROOT / "instructions_and_data" / "scenarios" / f"{sid}.json")
 
 
-def test_all_eight_official_files_exist():
+def test_all_official_files_exist():
     for sid in SCENARIOS:
         assert (OUTPUTS / f"trip_plan_{sid}.json").is_file(), sid
         assert (OUTPUTS / f"trace_{sid}.json").is_file(), sid
@@ -119,7 +122,7 @@ def test_infeasible_submission_meets_the_human_escalation_contract():
     assert scenario["abroad_only"] is True
 
 
-@pytest.mark.parametrize("sid", ("s1", "s2", "s3"))
+@pytest.mark.parametrize("sid", tuple(sid for sid in ("s1", "s2", "s3") if sid in SCENARIOS))
 def test_feasible_submission_ends_with_travel_agent_approval(sid: str):
     plan = _load(OUTPUTS / f"trip_plan_{sid}.json")
     trace = _load(OUTPUTS / f"trace_{sid}.json")

@@ -1,11 +1,33 @@
-# Trip Quest project code
+# TripQuest: project code
 
-This folder contains the implementation for The Trip Quest.
+Implementation of the Trip Quest multi-agent travel planner: a deterministic validation engine, three Gemini specialists (Logistics, Itinerary, Traveler Advocate), a LangGraph orchestrator (the Travel Agent), and a read-only bilingual React viewer. Python 3.13, LangGraph, Pydantic, `google-genai`, model `gemini-3.5-flash-lite`. The API key is read from `.env` (never committed; `.env.example` lists the key names only).
 
-## Template requirements
+## Current implementation versus the submitted executions
 
-Keep this folder free of a real `.env`, `node_modules`, and `venv`.
-Required: this `README.md` with a short "How to run" section, and `.env.example` with key names and no values.
+This folder holds the **current code**. The files in `your_solution/outputs/` are **historical executions** produced by earlier code and kept exactly as recorded (never edited by hand):
+
+| Output files | Recorded run | Code at run time |
+|---|---|---|
+| `s1`, `s2`, `s3` | `stage4-travel-agent/evidence/run4/` | `d28c9a2` plus the changes of `183a9ec` |
+| `s4` | `stage4-travel-agent/evidence/run5/` | `183a9ec` |
+| not submitted | `stage4-travel-agent/evidence/run6/` (**experimental**, s4 only) | `f2cf71b` |
+
+The current code adds, after those executions: budget-overrun disclosure with a guard in final assembly, a non-blocking accommodation-split tradeoff, output protection for live runs, and English templates in the viewer. `run6` is the only execution of that code. It passed every check but regressed the Athens alternative, so it was **not promoted**; its evidence is kept unedited (`evidence/run6/README.md`). Offline tests and the validator run on the submitted files; `tests/test_submitted_outputs.py` proves each submitted file is an unedited copy of a recorded run.
+
+### Known limitations of the submitted executions
+- **`run5` (submitted `s4`), London alternative:** the tradeoffs state the cost (26,060 ₪) and the group budget (17,000 ₪), but not the group excess (9,060 ₪), and they do **not** state Ran's personal overrun (4,940 ₪ against a cap of 4,500 ₪, excess 440 ₪). The overrun is real and verified; the plan's per-traveler table in the viewer marks Ran over the cap. In `tests/test_submitted_alternatives.py` this is the only exception (an `xfail` matched exactly to this run, alternative, amounts and missing statements); any other gap fails the test.
+- **All submitted plans** (`s1`–`s4`) put the group in two hotels on the same nights and do not record that as a tradeoff. It is not a hard constraint and the plans pass the official validator, but the explanation is missing.
+- `s1` and `s3` contain no `veto` because their first candidates had no hard violation; the official validator prints a warning for that. Nothing was added to the traces to avoid it.
+
+## Quick start (after the setup below; no API key, no model call)
+
+```powershell
+Set-Location your_solution\yourProjectCode
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s4      # deterministic feasibility screening
+.\.venv\Scripts\python.exe -m pytest tests                           # offline test suite
+Set-Location ..\..
+your_solution\yourProjectCode\.venv\Scripts\python.exe instructions_and_data\selfValidationTool\validate.py   # official validator on outputs/
+```
 
 ## Environment setup (Windows PowerShell)
 
@@ -20,7 +42,7 @@ your_solution\yourProjectCode\.venv\Scripts\python.exe -m pip install -r your_so
 Copy-Item your_solution\yourProjectCode\.env.example your_solution\yourProjectCode\.env
 ```
 
-Then edit `your_solution/yourProjectCode/.env` locally and set `GEMINI_API_KEY` and `GEMINI_MODEL`. Do not commit `.env`.
+Then edit `your_solution/yourProjectCode/.env` locally and set `GEMINI_API_KEY` and `GEMINI_MODEL` (`gemini-3.5-flash-lite` is the model used by every recorded run). Do not commit `.env`. Offline commands (screening, tests, validator, viewer) need no key.
 
 If PowerShell activation is restricted, skip `Activate.ps1` and keep using:
 
@@ -103,11 +125,11 @@ Set-Location your_solution\yourProjectCode
 .\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s2
 ```
 
-Live run of one scenario, or of all four, with a shared generation budget:
+Live run of one scenario, or of all four, with a shared generation budget (these call Gemini; `<new-run-folder>` must not exist yet, for example `run7`):
 
 ```powershell
-.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s4 --live --max-generations 40 --evidence-dir ..\stage4-travel-agent\evidence\run6
-.\.venv\Scripts\python.exe -m trip_quest.run_trip --all --live --max-generations 80 --evidence-dir ..\stage4-travel-agent\evidence\run6
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s4 --live --max-generations 40 --evidence-dir ..\stage4-travel-agent\evidence\<new-run-folder>
+.\.venv\Scripts\python.exe -m trip_quest.run_trip --all --live --max-generations 80 --evidence-dir ..\stage4-travel-agent\evidence\<new-run-folder>
 ```
 
 **Output protection.** A live run never writes into `your_solution/outputs/` (the submission) by default.
@@ -119,7 +141,7 @@ Live run of one scenario, or of all four, with a shared generation budget:
 **Promoting a candidate.** A candidate becomes official only after it is checked, deliberately and by hand:
 
 1. Run the official validator on the candidate folder: `py -3.13 instructions_and_data\selfValidationTool\validate.py <candidate folder>`.
-2. Run the independent checks (`tests/test_submitted_outputs.py` logic) and compare with the current outputs: authentic infeasibility evidence, at least two complete alternatives, only declared relaxations, every group and personal overrun stated, accurate trace and rounds, and no drop in traveler participation.
+2. Run the independent checks against the candidate (`$env:TRIPQUEST_OUTPUTS_DIR='<candidate folder>'; $env:TRIPQUEST_SCENARIOS='s4'; pytest tests/test_submitted_outputs.py tests/test_submitted_alternatives.py`) and compare with the current outputs: authentic infeasibility evidence, at least two complete alternatives, only declared relaxations, every group and personal overrun stated, accurate trace and rounds, and no drop in traveler participation.
 3. Copy the verified `trip_plan_<sid>.json` and `trace_<sid>.json` into `your_solution/outputs/` and update the evidence references. Generated files are never edited by hand.
 
 An outcome that is not `feasible` or `infeasible` (a technical failure or an unresolved negotiation) writes no output file; the evidence folder still records what happened.

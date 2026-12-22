@@ -1,0 +1,252 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected valid options across different destinations that keep everyone traveling by relaxing distinct constraints."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Although engine validation passed, Noa's wish for quiet lodging is currently unmet by H-ETH-3; switching to H-ETH-1 resolves this preference.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The current itinerary leaves Itai out of two group dining activities due to dietary restrictions and Dana out of a cultural activity due to step limits, so we instruct the Itinerary Agent to revise those dates.",
+    "dates": [
+      "2027-03-08",
+      "2027-03-09"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reports a group budget violation of 3095 ILS, requiring itinerary revisions to reduce activity expenses.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules.",
+    "dates": [
+      "2027-03-07"
+    ],
+    "preserve_dates": [
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "feedback_items": 4
+  },
+  {
+    "track": "ATH:passport",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "LON:budget",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Lodging needs revision to fulfill Noa's quiet preference using hotel H-LON-2.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "LON:budget",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 2,
+      "best_verified_ranks_higher": false
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan is valid, but Itai's nightlife wish is unmet and 2027-03-11 has no activities; revising the itinerary will satisfy these preferences.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-11"
+    ],
+    "preserve_dates": [
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "LON:budget",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 3,
+      "best_verified_ranks_higher": false
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "ETH:abroad_only": [
+        "ACCOMMODATION_SPLIT",
+        "RELAXED_ABROAD_ONLY"
+      ],
+      "ATH:passport": [
+        "WISH_NATURE_UNMET",
+        "WISH_QUIET_UNMET",
+        "WISH_NIGHTLIFE_UNMET",
+        "PARTICIPATION_DANA",
+        "RELAXED_PASSPORT"
+      ],
+      "LON:budget": [
+        "PARTICIPATION_DANA",
+        "ACCOMMODATION_SPLIT",
+        "RELAXED_BUDGET",
+        "RELAXED_PERSONAL_BUDGET_RAN"
+      ]
+    },
+    "decided_by": "gemini",
+    "question_rejections": []
+  }
+]
