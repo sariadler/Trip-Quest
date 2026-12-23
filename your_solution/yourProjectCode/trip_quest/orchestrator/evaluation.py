@@ -7,26 +7,41 @@ each a plain count or a verified shekel amount:
 1. travelers_without_activity            (lower is better)
 2. traveler_days_without_activity        (lower is better)
 3. personal_overrun_ils                  (lower; only non-zero when the budget is relaxed)
-4. avoidable_missed_shared_items         (lower)
-5. min_activities_per_traveler           (higher)
-6. total_participations                  (higher)
-7. avoidably_isolated_travelers          (lower; alone in a hotel with no verified cost or wish reason)
-8. unmet_wishes                          (lower)
-9. min_distinct_activities_per_traveler  (higher; variety of the least varied traveler)
-10. group_overrun_ils                    (lower; only non-zero when the budget is relaxed)
+4. avoidable_hotel_split                 (lower; 1 when the group is split although a verified shared hotel exists)
+5. avoidable_missed_shared_items         (lower)
+6. min_activities_per_traveler           (higher)
+7. total_participations                  (higher)
+8. max_hotels_per_night                  (lower)
+9. avoidably_isolated_travelers          (lower; alone in a hotel although a verified arrangement avoids it)
+10. unmet_wishes                         (lower)
+11. min_distinct_activities_per_traveler (higher; variety of the least varied traveler)
+12. group_overrun_ils                    (lower; only non-zero when the budget is relaxed)
 
-Repetition is measured as variety (criterion 9), not as a repeat count: a
+Repetition is measured as variety (criterion 11), not as a repeat count: a
 repeat count would reward deleting activities, while variety only rewards
 offering different activities.
 
 There are no weights. ``compare`` uses Pareto dominance: a candidate is worse
 than another only when it is no better on any criterion and worse on at least
 one. Everything else is a genuine tradeoff that the orchestrator (Gemini)
-decides with both profiles in its context. The numbered order above is used
-only to choose which verified candidate is kept as the stored best when two
-candidates trade off; total verified cost then breaks ties. Spending within a
-satisfied budget is a resource, not a quality criterion, so a cheaper plan
-never beats a better-served plan on cost alone.
+decides with both profiles in its context. One product rule overrides
+Pareto: this is a team-building trip, so when two candidates differ on
+``avoidable_hotel_split`` and neither is better on a criterion listed before
+it (activities for everyone, personal caps), keeping the group in one hotel
+decides the verdict. A cheaper split therefore never replaces a verified
+shared hotel, and lost wishes or activity volume are recorded as tradeoffs.
+The numbered order is otherwise used only to choose which verified candidate
+is kept as the stored best when two candidates trade off; total verified cost
+then breaks ties. Spending within a satisfied budget is a resource, not a
+quality criterion, so a cheaper plan never beats a better-served plan on cost
+alone.
+
+The shared-hotel review asks, for every hotel at the destination, whether the
+whole group can sleep there for the whole stay with the candidate's own
+transport and documents: every traveler's step limit, every personal cap and
+(unless relaxed) the group budget must hold, and the engine must pass the
+package. Blocked hotels carry the exact verified reason. Shared accommodation
+is not a hard constraint and never changes feasibility.
 
 The accommodation review answers one question with verified alternatives:
 is a traveler who sleeps alone in a hotel (while the rest of the group is in
@@ -59,9 +74,11 @@ CRITERIA: tuple[tuple[str, str], ...] = (
     ("travelers_without_activity", "min"),
     ("traveler_days_without_activity", "min"),
     ("personal_overrun_ils", "min"),
+    ("avoidable_hotel_split", "min"),
     ("avoidable_missed_shared_items", "min"),
     ("min_activities_per_traveler", "max"),
     ("total_participations", "max"),
+    ("max_hotels_per_night", "min"),
     ("avoidably_isolated_travelers", "min"),
     ("unmet_wishes", "min"),
     ("min_distinct_activities_per_traveler", "max"),
@@ -72,18 +89,25 @@ CRITERION_HE = {
     "travelers_without_activity": "מטיילים בלי אף פעילות",
     "traveler_days_without_activity": "ימים מלאים בלי פעילות",
     "personal_overrun_ils": "חריגה מתקרות אישיות",
+    "avoidable_hotel_split": "פיצול בין מלונות כשיש מלון משותף מאומת",
     "avoidable_missed_shared_items": "החמצות של פעילויות משותפות בלי סיבה",
     "min_activities_per_traveler": "פעילויות למטייל שמשתתף הכי מעט",
     "total_participations": "סך ההשתתפויות",
-    "avoidably_isolated_travelers": "מטיילים לבד במלון בלי סיבה מאומתת",
+    "max_hotels_per_night": "מספר המלונות בלילה",
+    "avoidably_isolated_travelers": "מטיילים לבד במלון כשיש סידור מאומת אחר",
     "unmet_wishes": "רצונות שלא נענו",
     "min_distinct_activities_per_traveler": "מגוון הפעילויות של המטייל עם הכי פחות גיוון",
     "group_overrun_ils": "חריגה מתקציב הקבוצה",
 }
 
+COHESION = "avoidable_hotel_split"
+PROTECTED_BEFORE_COHESION = tuple(name for name, _ in CRITERIA[: [n for n, _ in CRITERIA].index(COHESION)])
+
 PRIORITY_RULE = (
-    "Pareto dominance decides 'worse' (no better on any criterion, worse on one). Order used only to keep "
-    "one stored best among tradeoffs: " + ", ".join(name for name, _ in CRITERIA) + ", then lower total cost."
+    "Pareto dominance decides 'worse' (no better on any criterion, worse on one), except that keeping the whole "
+    "group in one verified hotel (avoidable_hotel_split) decides the verdict whenever neither candidate is better "
+    "on " + ", ".join(PROTECTED_BEFORE_COHESION) + ". Order used only to keep one stored best among tradeoffs: "
+    + ", ".join(name for name, _ in CRITERIA) + ", then lower total cost."
 )
 
 MAX_ENGINE_CHECKS = 12
@@ -93,6 +117,7 @@ _profile_cache: dict[tuple, dict[str, Any]] = {}
 _review_cache: dict[tuple, dict[str, Any]] = {}
 _config_cache: dict[tuple, list[tuple]] = {}
 _options_cache: dict[tuple, list[dict[str, Any]]] = {}
+_shared_cache: dict[tuple, dict[str, Any]] = {}
 
 
 def _travelers(scenario: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -255,6 +280,11 @@ def accommodation_review(
     - ``wish_tradeoff``: only arrangements that take a quiet-wish traveler out
       of a quiet hotel avoid it;
     - ``necessary``: no valid arrangement avoids it.
+
+    ``avoidably_isolated`` follows the team-building policy (cohesion before
+    lodging savings and hotel preferences): it lists every traveler with a
+    verified alternative (avoidable, costlier or wish_tradeoff) that adds no
+    personal-cap overrun. The classification still explains the price.
     """
 
     relax = tuple(sorted(set(relax)))
@@ -390,7 +420,8 @@ def accommodation_review(
                 "best_alternative": public(keep if keep is not None else any_),
             }
         )
-        if classification == "avoidable":
+        alternative = keep if keep is not None else any_
+        if alternative is not None and sum(alternative["personal_overrun_ils"].values()) <= current_overrun:
             review["avoidably_isolated"].append(traveler_id)
     _review_cache[key] = review
     return review
@@ -481,6 +512,178 @@ def lodging_options(
             break
     _options_cache[key] = result
     return result
+
+
+# --------------------------------------------------------------------------
+# Shared accommodation (team-building policy)
+# --------------------------------------------------------------------------
+
+
+def max_hotels_per_night(scenario: dict[str, Any], logistics: LogisticsProposal) -> int:
+    return max((len(set(by.values())) for by in night_assignments(scenario, logistics).values()), default=1)
+
+
+def _shared_scan(
+    world: World,
+    scenario: dict[str, Any],
+    base: LogisticsProposal,
+    fixed: dict[str, Fraction],
+    current_logistics_total: int | None,
+    relax: tuple[str, ...],
+) -> dict[str, Any]:
+    traveler_ids = list(base.traveler_ids)
+    travelers = _travelers(scenario)
+    caps = _caps(scenario, traveler_ids)
+    budget_relaxed = "budget" in relax
+    group_budget = scenario["group_budget_ils"]
+    nights = len(trip_nights(scenario))
+    fixed_total = sum(fixed.values(), Fraction(0))
+    configs = _constant_configs(world, scenario, base.destination, traveler_ids)
+    hotels: list[dict[str, Any]] = []
+    for hotel in filter_hotels(world, city=base.destination):
+        hotel_id = hotel["id"]
+        entry: dict[str, Any] = {
+            "hotel_id": hotel_id,
+            "quiet": bool(hotel.get("quiet")),
+            "steps": hotel["steps"],
+            "feasible": False,
+            "blocked_by": [],
+        }
+        hotels.append(entry)
+        too_many = {
+            t: travelers[t]["max_steps"]
+            for t in traveler_ids
+            if travelers[t].get("max_steps") is not None and hotel["steps"] > travelers[t]["max_steps"]
+        }
+        if too_many:
+            entry["blocked_by"].append({"code": "STEPS", "hotel_steps": hotel["steps"], "max_steps_by_traveler": too_many})
+            continue
+        rows = []
+        for config in configs:
+            if any(item[1] != hotel_id for item in config):
+                continue
+            facts = _config_facts(world, config, nights)
+            per_traveler = {t: fixed[t] + facts["shares"][t] for t in traveler_ids}
+            total = fixed_total + facts["lodging_total"]
+            if total.denominator != 1 or any(value.denominator != 1 for value in per_traveler.values()):
+                continue
+            rows.append((int(total), repr(config), config, {t: int(v) for t, v in per_traveler.items()}))
+        rows.sort(key=lambda row: row[:2])
+        within = [
+            row for row in rows
+            if all(row[3][t] <= cap for t, cap in caps.items()) and (budget_relaxed or row[0] <= group_budget)
+        ]
+        engine_codes: set[str] = set()
+        for total, _, config, per_traveler in within[:MAX_ENGINE_CHECKS]:
+            candidate = _with_lodging(base, _lodging_rows(scenario, config))
+            checked = validate_logistics(scenario, candidate, world=world, relax=list(relax))
+            if checked.passed and checked.computed_budget is not None and checked.computed_budget.total == total:
+                entry.update(
+                    feasible=True,
+                    logistics_total_ils=total,
+                    logistics_per_traveler_ils=per_traveler,
+                    delta_vs_current_logistics_ils=None if current_logistics_total is None else total - current_logistics_total,
+                    left_for_activities_group_ils=None if budget_relaxed else group_budget - total,
+                    lodging=[stay.model_dump() for stay in candidate.lodging],
+                    verified_by_engine=True,
+                )
+                break
+            engine_codes.update(v.code for v in checked.violations if v.blocking)
+        if entry["feasible"]:
+            continue
+        if not rows:
+            entry["blocked_by"].append({"code": "NO_ROOM_ARRANGEMENT"})
+            continue
+        if not budget_relaxed and rows[0][0] > group_budget:
+            entry["blocked_by"].append(
+                {"code": "GROUP_BUDGET", "min_logistics_total_ils": rows[0][0], "group_budget_ils": group_budget}
+            )
+        for t, cap in caps.items():
+            lowest = min(row[3][t] for row in rows)
+            if lowest > cap:
+                entry["blocked_by"].append(
+                    {"code": "PERSONAL_CAP", "traveler_id": t, "min_logistics_cost_ils": lowest, "cap_ils": cap}
+                )
+        if not entry["blocked_by"]:
+            entry["blocked_by"].append(
+                {"code": "ENGINE", "violations": sorted(engine_codes)} if within else {"code": "BUDGET_AND_CAPS"}
+            )
+    feasible = sorted((h for h in hotels if h["feasible"]), key=lambda h: (h["logistics_total_ils"], h["hotel_id"]))
+    return {
+        "available": bool(feasible),
+        "cheapest_hotel_id": feasible[0]["hotel_id"] if feasible else None,
+        "current_logistics_total_ils": current_logistics_total,
+        "hotels": hotels,
+        "rule": "Whole group in one hotel for the whole stay, same transport and documents. Feasible means the "
+        "validation engine passed it with every step limit and personal cap"
+        + (" (group budget relaxed)." if budget_relaxed else " and the group budget.")
+        + " Shared accommodation is a product priority, not a hard constraint.",
+    }
+
+
+def shared_hotel_review(
+    world: World, scenario: dict[str, Any], logistics: LogisticsProposal, relax: Iterable[str] = ()
+) -> dict[str, Any]:
+    """Shared-hotel options for this package's transport and documents."""
+
+    relax = tuple(sorted(set(relax)))
+    key = (_scenario_key(scenario), fingerprint(logistics), relax)
+    if key in _shared_cache:
+        return _shared_cache[key]
+    report = validate_logistics(scenario, logistics, world=world, relax=list(relax))
+    budget = report.computed_budget
+    if budget is None:
+        review = {"available": False, "cheapest_hotel_id": None, "current_logistics_total_ils": None, "hotels": [],
+                  "rule": "No verified cost for this package, so no shared-hotel option was computed."}
+    else:
+        _, shares = _lodging_shares(world, scenario, logistics)
+        fixed = {t: Fraction(budget.per_traveler[t]) - shares[t] for t in logistics.traveler_ids}
+        review = _shared_scan(world, scenario, logistics, fixed, budget.total, relax)
+    _shared_cache[key] = review
+    return review
+
+
+def shared_hotel_options(
+    world: World,
+    scenario: dict[str, Any],
+    destination: str,
+    traveler_ids: Sequence[str],
+    relax: Iterable[str],
+    transport: dict[str, Any],
+    documents: list[str],
+) -> dict[str, Any]:
+    """Shared-hotel options priced with the given (cheapest operating) transport, before any proposal exists."""
+
+    relax = tuple(sorted(set(relax)))
+    key = ("options", _scenario_key(scenario), destination, tuple(traveler_ids), relax,
+           transport["outbound"]["id"], transport["return"]["id"], tuple(documents))
+    if key in _shared_cache:
+        return _shared_cache[key]
+    hotel_id = filter_hotels(world, city=destination)[0]["id"]
+    nights = trip_nights(scenario)
+    base = LogisticsProposal.model_validate(
+        {
+            "destination": destination,
+            "traveler_ids": list(traveler_ids),
+            "transport": [
+                {"transport_id": transport["outbound"]["id"], "date": scenario["trip"]["start_date"], "traveler_ids": list(traveler_ids)},
+                {"transport_id": transport["return"]["id"], "date": scenario["trip"]["end_date"], "traveler_ids": list(traveler_ids)},
+            ],
+            "lodging": [{"hotel_id": hotel_id, "check_in": nights[0], "check_out": scenario["trip"]["end_date"],
+                         "rooms": [{"room_type": "single", "traveler_ids": [t]} for t in traveler_ids]}],
+            "documents": [{"doc_id": doc_id, "traveler_ids": list(traveler_ids)} for doc_id in documents],
+        }
+    )
+    info = world.destinations[destination]
+    fixed_pp = Fraction(
+        transport["outbound"]["price_pp"]
+        + transport["return"]["price_pp"]
+        + sum(world.documents[doc_id]["fee_pp_ils"] for doc_id in documents)
+        + info["local_transport_pp_per_day"] * len(trip_dates(scenario))
+    )
+    review = _shared_scan(world, scenario, base, {t: fixed_pp for t in traveler_ids}, None, relax)
+    _shared_cache[key] = review
+    return review
 
 
 # --------------------------------------------------------------------------
@@ -595,6 +798,8 @@ def candidate_profile(
         for t, item in facts["per_traveler"].items()
     }
     accommodation = accommodation_review(world, scenario, logistics, itinerary, report, relax)
+    hotels_per_night = max_hotels_per_night(scenario, logistics)
+    shared = shared_hotel_review(world, scenario, logistics, relax) if hotels_per_night > 1 else None
     wishes = [
         {"code": v.code, "traveler_ids": list(v.traveler_ids)}
         for v in report.violations
@@ -604,9 +809,11 @@ def candidate_profile(
         "travelers_without_activity": len(summary["travelers_without_activity"]),
         "traveler_days_without_activity": summary["traveler_days_without_activity"],
         "personal_overrun_ils": sum(personal.values()),
+        "avoidable_hotel_split": int(shared is not None and shared["available"]),
         "avoidable_missed_shared_items": summary["avoidable_missed_shared_items"],
         "min_activities_per_traveler": summary["min_activities_per_traveler"],
         "total_participations": sum(summary["activities_per_traveler"].values()),
+        "max_hotels_per_night": hotels_per_night,
         "avoidably_isolated_travelers": len(accommodation["avoidably_isolated"]),
         "unmet_wishes": len(wishes),
         "min_distinct_activities_per_traveler": min(
@@ -628,6 +835,8 @@ def candidate_profile(
             {"traveler_id": item["traveler_id"], "classification": item["classification"]}
             for item in accommodation["alone_in_hotel"]
         ],
+        "hotels_by_traveler": accommodation["hotels_by_traveler"],
+        "shared_hotel_available_while_split": None if shared is None else shared["cheapest_hotel_id"],
     }
     profile["priority_key"] = priority_key(profile)
     _profile_cache[key] = profile
@@ -652,7 +861,12 @@ def compare(current: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
             better.append(name)
         else:
             worse.append(name)
-    if better and worse:
+    precedence = None
+    if COHESION in better and not set(worse) & set(PROTECTED_BEFORE_COHESION):
+        verdict, precedence = "better", "shared_accommodation" if worse else None
+    elif COHESION in worse and not set(better) & set(PROTECTED_BEFORE_COHESION):
+        verdict, precedence = "worse", "shared_accommodation" if better else None
+    elif better and worse:
         verdict = "tradeoff"
     elif better:
         verdict = "better"
@@ -660,12 +874,15 @@ def compare(current: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
         verdict = "worse"
     else:
         verdict = "equal"
-    return {
+    result = {
         "verdict": verdict,
         "better_on": better,
         "worse_on": worse,
         "total_cost_ils": {"current": current["total_cost_ils"], "other": other["total_cost_ils"]},
     }
+    if precedence:
+        result["decided_by"] = precedence
+    return result
 
 
 # --------------------------------------------------------------------------
@@ -694,6 +911,8 @@ def fairness_facts(
     )
     return {
         "accommodation": accommodation_review(world, scenario, logistics, itinerary, report, relax),
+        "shared_hotel": shared_hotel_review(world, scenario, logistics, relax)
+        if max_hotels_per_night(scenario, logistics) > 1 else None,
         "participation": {
             "activities_per_traveler": activities,
             "group_median": median_activities,

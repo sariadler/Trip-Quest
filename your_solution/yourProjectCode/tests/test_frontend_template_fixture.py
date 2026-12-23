@@ -70,6 +70,46 @@ def _isolation_samples() -> list[dict[str, str]]:
     return samples
 
 
+def _shared_samples() -> list[dict[str, str]]:
+    from test_candidate_evaluation import _s2_logistics, _submitted_london
+    from test_shared_accommodation import ALL_IN_ETH_2, SPLIT_NOA_DANA_QUIET, _scenario
+    from trip_quest.orchestrator.evaluation import shared_hotel_review
+
+    samples: list[dict[str, str]] = []
+    s2 = load_scenario("s2")
+    split = _s2_logistics(SPLIT_NOA_DANA_QUIET)
+    samples += _entry_samples("SHARED_AVAILABLE", hebrew.shared_accommodation_tradeoff(shared_hotel_review(WORLD, s2, split), s2, WORLD, "ETH"))
+    tight = _scenario(dana_steps=3, group_budget=10000, ran_cap=1900)
+    blocked = shared_hotel_review(WORLD, tight, split)
+    samples += _entry_samples("SHARED_UNAVAILABLE", hebrew.shared_accommodation_tradeoff(blocked, tight, WORLD, "ETH"))
+    synthetic = copy.deepcopy(blocked)
+    synthetic["hotels"] = [
+        {"hotel_id": "H-ETH-1", "blocked_by": [{"code": "BUDGET_AND_CAPS"}]},
+        {"hotel_id": "H-ETH-2", "blocked_by": [{"code": "ENGINE", "violations": ["LODGING_NIGHT_COVERAGE"]}]},
+        {"hotel_id": "H-ETH-3", "blocked_by": [{"code": "NO_ROOM_ARRANGEMENT"}]},
+    ]
+    samples += _entry_samples("SHARED_OTHER_BLOCKERS", hebrew.shared_accommodation_tradeoff(synthetic, tight, WORLD, "ETH"))
+
+    together = _s2_logistics(ALL_IN_ETH_2)
+    review = shared_hotel_review(WORLD, s2, together)
+    wish = hebrew.wish_tradeoff(_violation("WISH_QUIET_UNMET", "noa"), s2, WORLD, together, {}, shared_review=review)
+    samples += _entry_samples("QUIET_SHARED_COSTLIER", wish)
+    free = copy.deepcopy(review)
+    next(h for h in free["hotels"] if h["hotel_id"] == "H-ETH-1")["delta_vs_current_logistics_ils"] = 0
+    wish = hebrew.wish_tradeoff(_violation("WISH_QUIET_UNMET", "noa"), s2, WORLD, together, {}, shared_review=free)
+    samples += _entry_samples("QUIET_SHARED_FREE", wish)
+
+    s4, london, *_rest, relax = _submitted_london()
+    data = london.model_dump()
+    cheapest = shared_hotel_review(WORLD, s4, london, relax)
+    data["lodging"] = next(h for h in cheapest["hotels"] if h["hotel_id"] == cheapest["cheapest_hotel_id"])["lodging"]
+    shared_london = type(london).model_validate(data)
+    review = shared_hotel_review(WORLD, s4, shared_london, relax)
+    wish = hebrew.wish_tradeoff(_violation("WISH_QUIET_UNMET", "noa"), s4, WORLD, shared_london, {}, shared_review=review)
+    samples += _entry_samples("QUIET_SHARED_BLOCKED", wish)
+    return samples
+
+
 def build_samples() -> list[dict[str, str]]:
     samples: list[dict[str, str]] = []
 
@@ -120,6 +160,7 @@ def build_samples() -> list[dict[str, str]]:
         samples += _entry_samples(f"CLAUSE_{case['reason']}", hebrew.participation_tradeoff("ran", {"activities": 0, "full_days_without_activity": []}, [case], gaps, S2, 3))
 
     samples += _isolation_samples()
+    samples += _shared_samples()
 
     for scenario_id in ("s1", "s2", "s3", "s4"):
         scenario_data = load_scenario(scenario_id)

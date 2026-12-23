@@ -520,6 +520,15 @@ def build_graph(rt: Runtime):
             if report is not None and report.passed and track.itinerary is not None
             else None
         )
+        avoidable_split = False
+        if current is not None:
+            if evaluation.max_hotels_per_night(scenario, track.logistics) == 1:
+                shared = evaluation.shared_hotel_review(world, scenario, track.logistics, track.relax)
+                cheaper_logistics = any(
+                    h["feasible"] and h["delta_vs_current_logistics_ils"] < 0 for h in shared["hotels"]
+                )
+            else:
+                avoidable_split = evaluation.shared_hotel_review(world, scenario, track.logistics, track.relax)["available"]
         thin = current is not None and not is_meaningful(track.itinerary, scenario, track.traveler_ids)
         comparison_result = None
         if current is not None and not thin:
@@ -544,6 +553,7 @@ def build_graph(rt: Runtime):
             "allowed": allowed,
             "signals": {
                 "cheaper_verified_logistics_exists": cheaper_logistics,
+                "group_split_although_verified_shared_hotel_exists": avoidable_split,
                 "best_verified_round": target.round if target is not None else None,
                 "best_verified_ranks_higher": best_is_better,
                 "comparison_with_verified_candidate": comparison_result,
@@ -678,13 +688,31 @@ def build_graph(rt: Runtime):
     def _cohesion_feedback(scenario: dict[str, Any], track: Track) -> list[dict[str, Any]]:
         if not _passed(track):
             return []
+        feedback = []
+        if evaluation.max_hotels_per_night(scenario, track.logistics) > 1:
+            shared = evaluation.shared_hotel_review(world, scenario, track.logistics, track.relax)
+            if shared["available"]:
+                feedback.append({
+                    "code": "SHARED_HOTEL_AVAILABLE",
+                    "owner": "logistics",
+                    "binding": False,
+                    "traveler_ids": list(track.traveler_ids),
+                    "message": "The group is split, but these hotels fit the whole group for the whole stay with the "
+                    "same transport and documents (engine-checked: step limits, personal caps, group budget unless "
+                    "relaxed). Team-building policy: group cohesion outranks lodging savings and individual hotel "
+                    "preferences. Move everyone into one feasible hotel.",
+                    "feasible_shared_hotels": [h for h in shared["hotels"] if h["feasible"]],
+                    "blocked_hotels": [
+                        {"hotel_id": h["hotel_id"], "blocked_by": h["blocked_by"]} for h in shared["hotels"] if not h["feasible"]
+                    ],
+                })
         review = evaluation.accommodation_review(
             world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax
         )
         alone = [item for item in review["alone_in_hotel"] if item["best_alternative"] is not None]
         if not alone:
-            return []
-        return [{
+            return feedback
+        return feedback + [{
             "code": "ACCOMMODATION_COHESION",
             "owner": "logistics",
             "binding": False,

@@ -182,7 +182,7 @@ def test_necessary_split_when_no_valid_arrangement_keeps_the_traveler_company():
     assert text["traveler_id"] == "dana" and "אין סידור לינה" in text["reason"]
 
 
-def test_quiet_wish_split_is_a_wish_tradeoff_not_an_avoidable_isolation():
+def test_quiet_wish_isolation_is_explained_as_a_wish_tradeoff_and_still_counts_under_the_cohesion_policy():
     rooms = {
         "H-ETH-1": [("single", ["noa"])],
         "H-ETH-2": [("double", ["dana", "yael"])],
@@ -196,7 +196,7 @@ def test_quiet_wish_split_is_a_wish_tradeoff_not_an_avoidable_isolation():
     noa = next(item for item in review_["alone_in_hotel"] if item["traveler_id"] == "noa")
     assert noa["classification"] == "wish_tradeoff"
     assert noa["best_alternative"]["quiet_wish_hotel_lost_for"] == ["noa"]
-    assert "noa" not in review_["avoidably_isolated"]
+    assert "noa" in review_["avoidably_isolated"]
 
 
 def test_cohesive_lodging_options_are_verified_and_nobody_is_alone():

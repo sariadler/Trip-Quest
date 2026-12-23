@@ -265,6 +265,7 @@ def wish_tradeoff(
     options: dict[str, list[dict[str, Any]]],
     report: ValidationReport | None = None,
     relax: Iterable[str] = (),
+    shared_review: dict[str, Any] | None = None,
 ) -> dict[str, str] | None:
     """Unmet wish, with reasons whose numbers belong to the named hotel or activity."""
 
@@ -284,6 +285,10 @@ def wish_tradeoff(
                 f"ו-{hotel['room_price_per_night']['double']} ₪ ללילה בחדר זוגי, והוא לא נבחר בחבילה המאומתת"
                 for hotel in quiet
             )
+            if shared_review is not None and len(hotels) == 1:
+                clause = shared_quiet_clause(shared_review, scenario, hotels[0])
+                if clause:
+                    reason = f"{reason}; {clause}"
         return {
             "traveler_id": traveler_id,
             "issue": f"{who} ביקש/ה שקט, והמלון ({_ids(hotels)}) לא מסומן כשקט",
@@ -588,6 +593,85 @@ def accommodation_split_tradeoff(
     }
 
 
+def shared_hotel_blockers(entry: dict[str, Any], scenario: dict[str, Any]) -> str:
+    """Why the whole group cannot sleep in this hotel, from the verified shared-hotel review."""
+
+    parts = []
+    for item in entry["blocked_by"]:
+        code = item["code"]
+        if code == "STEPS":
+            limits = ", ".join(f"{name_of(scenario, t)} ({limit})" for t, limit in item["max_steps_by_traveler"].items())
+            parts.append(f"{item['hotel_steps']} מדרגות, יותר מהמקסימום של {limits}")
+        elif code == "GROUP_BUDGET":
+            parts.append(
+                f"הלוגיסטיקה עם כל הקבוצה במלון עולה לפחות {item['min_logistics_total_ils']} ₪, "
+                f"מעל תקציב הקבוצה של {item['group_budget_ils']} ₪"
+            )
+        elif code == "PERSONAL_CAP":
+            parts.append(
+                f"העלות האישית של {name_of(scenario, item['traveler_id'])} בלוגיסטיקה בלבד היא לפחות "
+                f"{item['min_logistics_cost_ils']} ₪, מעל התקרה האישית של {item['cap_ils']} ₪"
+            )
+        elif code == "BUDGET_AND_CAPS":
+            parts.append("אין סידור חדרים שעומד גם בתקציב הקבוצה וגם בתקרות האישיות")
+        elif code == "ENGINE":
+            parts.append(f"הסידור לא עבר את בדיקת המנוע ({', '.join(item['violations'])})")
+        else:
+            parts.append("אין סידור חדרים מתאים")
+    return ", וגם ".join(parts)
+
+
+def shared_accommodation_tradeoff(
+    review: dict[str, Any], scenario: dict[str, Any], world: World, destination: str
+) -> dict[str, str]:
+    """Why a split group is not in one hotel, or that a verified shared hotel existed and was not used."""
+
+    organizer = organizer_id(scenario)
+    if review["available"]:
+        hotel = next(h for h in review["hotels"] if h["hotel_id"] == review["cheapest_hotel_id"])
+        return {
+            "traveler_id": organizer,
+            "issue": "קיים מלון מאומת שמתאים לכל הקבוצה, והתוכנית המאושרת מפצלת אותה",
+            "decision": "הקבוצה מפוצלת בתוכנית המאושרת",
+            "reason": (
+                f"לינה משותפת ב-{hotel['hotel_id']} עומדת בכל האילוצים הקשיחים ועולה {hotel['logistics_total_ils']} ₪ "
+                f"בלוגיסטיקה, לעומת {review['current_logistics_total_ils']} ₪ בחבילה שנבחרה"
+            ),
+        }
+    place = city(world, destination)
+    return {
+        "traveler_id": organizer,
+        "issue": f"אין ב-{place} מלון אחד שמתאים לכל הקבוצה",
+        "decision": "הקבוצה מפוצלת כי לינה משותפת אינה אפשרית",
+        "reason": "; ".join(f"{h['hotel_id']}: {shared_hotel_blockers(h, scenario)}" for h in review["hotels"]),
+    }
+
+
+def shared_quiet_clause(review: dict[str, Any], scenario: dict[str, Any], hotel_id: str) -> str | None:
+    """For a group sleeping together: what sharing the quiet hotel instead would have meant."""
+
+    quiet = [h for h in review["hotels"] if h["quiet"] and h["hotel_id"] != hotel_id]
+    if not quiet:
+        return None
+    clauses = []
+    for entry in quiet:
+        if not entry["feasible"]:
+            clauses.append(
+                f"הקבוצה לנה יחד ב-{hotel_id}, ולינה משותפת במלון השקט {entry['hotel_id']} אינה אפשרית: "
+                f"{shared_hotel_blockers(entry, scenario)}"
+            )
+        elif entry["delta_vs_current_logistics_ils"] > 0:
+            clauses.append(
+                f"הקבוצה לנה יחד ב-{hotel_id}, ולינה משותפת במלון השקט {entry['hotel_id']} הייתה עולה "
+                f"{entry['delta_vs_current_logistics_ils']} ₪ יותר בלוגיסטיקה"
+            )
+        else:
+            clauses.append(
+                f"הקבוצה לנה יחד ב-{hotel_id}, ולינה משותפת במלון השקט {entry['hotel_id']} הייתה אפשרית בלי תוספת עלות, ולא נבחרה"
+            )
+    return "; ".join(clauses)
+
+
 def isolation_tradeoff(
     entry: dict[str, Any], scenario: dict[str, Any], report: ValidationReport
 ) -> dict[str, str]:
@@ -645,6 +729,8 @@ def comparison_note(comparison: dict[str, Any], other_round: int) -> str:
     worse = ", ".join(CRITERION_HE[name] for name in comparison["worse_on"])
     head = f"בהשוואה למועמד מסבב {other_round}: "
     verdict = comparison["verdict"]
+    if comparison.get("decided_by") == "shared_accommodation":
+        return f"{head}טוב יותר במדדים: {better}; פחות טוב במדדים: {worse}; לינה משותפת של כל הקבוצה קודמת למדדים האלה"
     if verdict == "tradeoff":
         return f"{head}טוב יותר במדדים: {better}; פחות טוב במדדים: {worse}"
     if verdict == "better":

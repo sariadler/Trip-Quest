@@ -32,6 +32,27 @@ function idList(text: string): string {
 
 type Rule = [RegExp, (m: RegExpExecArray) => string | null];
 
+/** Why the whole group cannot share one hotel (`shared_hotel_blockers` in hebrew.py). */
+function sharedBlockers(text: string): string | null {
+  const parts = text.split(", וגם ").map((part) => {
+    let m = /^(\d+) מדרגות, יותר מהמקסימום של (.+)$/.exec(part);
+    if (m) {
+      const limits = m[2].split(", ").map((item) => new RegExp(`^${NAME} \\((\\d+)\\)$`).exec(item));
+      if (limits.some((limit) => limit === null)) return null;
+      return `${m[1]} steps, more than the maximum of ${limits.map((limit) => `${name(limit![1])} (${limit![2]})`).join(", ")}`;
+    }
+    m = /^הלוגיסטיקה עם כל הקבוצה במלון עולה לפחות (\d+) ₪, מעל תקציב הקבוצה של (\d+) ₪$/.exec(part);
+    if (m) return `logistics with the whole group in this hotel cost at least ${money(m[1])}, above the group budget of ${money(m[2])}`;
+    m = new RegExp(`^העלות האישית של ${NAME} בלוגיסטיקה בלבד היא לפחות (\\d+) ₪, מעל התקרה האישית של (\\d+) ₪$`).exec(part);
+    if (m) return `${name(m[1])}’s logistics cost alone would be at least ${money(m[2])}, above the personal cap of ${money(m[3])}`;
+    if (part === "אין סידור חדרים שעומד גם בתקציב הקבוצה וגם בתקרות האישיות") return "no room arrangement meets both the group budget and the personal caps";
+    m = /^הסידור לא עבר את בדיקת המנוע \((.*)\)$/.exec(part);
+    if (m) return `the arrangement did not pass the engine check (${m[1]})`;
+    return part === "אין סידור חדרים מתאים" ? "no suitable room arrangement" : null;
+  });
+  return parts.every((part) => part !== null) ? parts.join(", and ") : null;
+}
+
 function names(list: string): string | null {
   const parts = list.split(", ");
   if (!parts.every((part) => part in HE_TO_EN_NAME)) return null;
@@ -121,6 +142,43 @@ const RULES: Rule[] = [
           ? `The Logistics Agent’s note as recorded (not verified separately; original wording kept): “${m[1]}”`
           : "The Logistics Agent did not record a reason for the split";
       return `${why}. Verified facts from the hotel records: ${listed}. The data has no information about the distance between the hotels, so the travelers are not in the same place at night`;
+    },
+  ],
+
+  // ---- shared accommodation ----------------------------------------------
+  [/^קיים מלון מאומת שמתאים לכל הקבוצה, והתוכנית המאושרת מפצלת אותה$/, () => "A verified hotel fits the whole group, and the approved plan splits it"],
+  [/^הקבוצה מפוצלת בתוכנית המאושרת$/, () => "The group is split in the approved plan"],
+  [
+    /^לינה משותפת ב-(H-[A-Z]{3}-\d+) עומדת בכל האילוצים הקשיחים ועולה (\d+) ₪ בלוגיסטיקה, לעומת (\d+) ₪ בחבילה שנבחרה$/,
+    (m) => `Shared lodging at ${m[1]} meets every hard constraint and costs ${money(m[2])} in logistics, against ${money(m[3])} in the chosen package`,
+  ],
+  [
+    new RegExp(`^אין ב-${CITY} \\((?:ETH|ATH|LON)\\) מלון אחד שמתאים לכל הקבוצה$`),
+    (m) => `No single hotel in ${city(m[1])} fits the whole group`,
+  ],
+  [/^הקבוצה מפוצלת כי לינה משותפת אינה אפשרית$/, () => "The group is split because shared lodging is not possible"],
+  [
+    /^(H-[A-Z]{3}-\d+: .+)$/,
+    (m) => {
+      const hotels = m[1].split("; ").map((part) => /^(H-[A-Z]{3}-\d+): (.+)$/.exec(part));
+      if (hotels.some((hotel) => hotel === null)) return null;
+      const parts = hotels.map((hotel) => {
+        const why = sharedBlockers(hotel![2]);
+        return why === null ? null : `${hotel![1]}: ${why}`;
+      });
+      return parts.every((part) => part !== null) ? parts.join("; ") : null;
+    },
+  ],
+  [
+    /^הקבוצה לנה יחד ב-(H-[A-Z]{3}-\d+), ולינה משותפת במלון השקט (H-[A-Z]{3}-\d+) (?:אינה אפשרית: (.+)|הייתה עולה (\d+) ₪ יותר בלוגיסטיקה|הייתה אפשרית בלי תוספת עלות, ולא נבחרה)$/,
+    (m) => {
+      const head = `The group sleeps together at ${m[1]}, and sharing the quiet hotel ${m[2]}`;
+      if (m[3] !== undefined) {
+        const why = sharedBlockers(m[3]);
+        return why === null ? null : `${head} is not possible: ${why}`;
+      }
+      if (m[4] !== undefined) return `${head} would have cost ${money(m[4])} more in logistics`;
+      return `${head} was possible at no extra cost, and it was not chosen`;
     },
   ],
 

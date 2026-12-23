@@ -19,7 +19,7 @@ from trip_quest.engine import validate_plan
 from trip_quest.orchestrator import hebrew
 from trip_quest.orchestrator.contexts import WISH_CODES, traveler_constraints
 from trip_quest.orchestrator.decisions import HumanQuestion, constrained_schema
-from trip_quest.orchestrator.evaluation import accommodation_review
+from trip_quest.orchestrator.evaluation import accommodation_review, max_hotels_per_night, shared_hotel_review
 from trip_quest.orchestrator.events import agent_event, log_event
 from trip_quest.orchestrator.gateway import ContractFailure, SpecialistGateway, TechnicalFailure
 from trip_quest.orchestrator.quality import (
@@ -66,10 +66,14 @@ def plan_tradeoffs(
     logistics, itinerary, report = candidate.logistics, candidate.itinerary, candidate.report
     options = schedulable_options(world, scenario, logistics)
     entries: list[tuple[str, dict[str, str]]] = []
+    shared = shared_hotel_review(world, scenario, logistics, track.relax)
+    together = max_hotels_per_night(scenario, logistics) == 1
     for violation in report.violations:
         if violation.blocking or violation.code not in WISH_CODES:
             continue
-        draft = hebrew.wish_tradeoff(violation, scenario, world, logistics, options, report, track.relax)
+        draft = hebrew.wish_tradeoff(
+            violation, scenario, world, logistics, options, report, track.relax, shared if together else None
+        )
         if draft is not None and violation.code not in {code for code, _ in entries}:
             entries.append((violation.code, draft))
 
@@ -91,6 +95,7 @@ def plan_tradeoffs(
     split = hebrew.accommodation_split_tradeoff(logistics, scenario, world)
     if split is not None:
         entries.append(("ACCOMMODATION_SPLIT", split))
+        entries.append(("ACCOMMODATION_SHARED", hebrew.shared_accommodation_tradeoff(shared, scenario, world, logistics.destination)))
         lodging = accommodation_review(world, scenario, logistics, itinerary, report, track.relax)
         for alone in lodging["alone_in_hotel"]:
             entries.append(

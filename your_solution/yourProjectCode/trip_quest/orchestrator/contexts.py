@@ -33,7 +33,10 @@ from trip_quest.orchestrator.evaluation import (
     candidate_profile,
     fairness_facts,
     lodging_options,
+    max_hotels_per_night,
     personal_overrun_relief,
+    shared_hotel_options,
+    shared_hotel_review,
 )
 from trip_quest.orchestrator.quality import (
     exclusion_review,
@@ -171,6 +174,7 @@ def logistics_context(
     }
     ctx["lodging_cost_per_traveler_full_stay_ils"] = lodging_cost_table(world, allowed, len(trip_nights(scenario)))
     cohesive = {}
+    shared = {}
     for destination, info in destinations.items():
         if not info["outbound_operating_on_start_date"] or not info["return_operating_on_end_date"]:
             continue
@@ -179,9 +183,13 @@ def logistics_context(
             "return": min(info["return_operating_on_end_date"], key=lambda r: (r["price_pp"], r["id"])),
         }
         documents = list(world.destinations[destination].get("documents", []))
+        shared[destination] = shared_hotel_options(
+            world, scenario, destination, track.traveler_ids, track.relax, cheapest, documents
+        )
         cohesive[destination] = lodging_options(
             world, scenario, destination, track.traveler_ids, track.relax, cheapest, documents
         )
+    ctx["verified_shared_hotel_options"] = shared
     ctx["verified_packages_with_nobody_alone_in_a_hotel"] = cohesive
     ctx["orchestrator_brief"] = {
         "priorities": brief.get("priorities", []),
@@ -198,13 +206,22 @@ def logistics_context(
         "leave budget for meaningful activities.",
         "verified_reference_packages are complete packages that passed the validation engine, with what each "
         "leaves for activities (group and capped travelers). Every shekel spent on logistics above them is a "
-        "shekel no traveler can spend on activities. If you choose a costlier package, state the reason.",
+        "shekel no traveler can spend on activities. If you choose a costlier package, state the reason "
+        "(keeping the whole group in one hotel is a sufficient reason).",
         "lodging_cost_per_traveler_full_stay_ils shows each traveler's share for the whole stay: a single room "
         "is paid by one traveler, a double room is split between its two occupants.",
-        "verified_packages_with_nobody_alone_in_a_hotel are engine-checked packages (cheapest transport) in "
-        "which every traveler shares a hotel with at least one other traveler. Splitting the group is allowed, "
-        "but leaving one traveler alone in a hotel is a social cost: do it only for a verified reason (steps, "
-        "a quiet wish, budget) and state the reason and the price difference in notes.",
+        "ACCOMMODATION POLICY (team-building trip): verified_shared_hotel_options lists, per destination and hotel, "
+        "whether the whole group can sleep in that one hotel for the whole stay (engine-checked with the cheapest "
+        "operating transport: every step limit, every personal cap, and the group budget unless it is relaxed), its "
+        "verified logistics cost, what it leaves for activities, and otherwise the exact reason it is blocked. If any "
+        "hotel is feasible, put the whole group in one feasible hotel: group cohesion outranks lodging savings and "
+        "individual hotel preferences (a wish lost this way is recorded as a tradeoff). Among feasible shared hotels, "
+        "choose what serves the group best, for example a quiet shared hotel when it still leaves money for "
+        "meaningful activities. Never put a traveler in a hotel that breaks their step limit or personal cap.",
+        "Only when no shared hotel is feasible, split the group: use as few hotels as possible, avoid leaving a "
+        "traveler alone (verified_packages_with_nobody_alone_in_a_hotel are engine-checked packages in which "
+        "everyone shares a hotel with at least one other traveler), and state in notes which constraint prevents "
+        "shared lodging.",
     ]
     if "budget" in track.relax:
         ctx["notes"].append(
@@ -710,6 +727,8 @@ def revision_context(
             context["accommodation_review"] = accommodation_review(
                 world, scenario, track.logistics, track.itinerary, report, track.relax
             )
+            if max_hotels_per_night(scenario, track.logistics) > 1:
+                context["shared_hotel_review"] = shared_hotel_review(world, scenario, track.logistics, track.relax)
             relief = personal_overrun_relief(world, scenario, track.logistics, track.itinerary, report, track.relax)
             if relief:
                 context["personal_overrun_relief"] = relief

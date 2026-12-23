@@ -19,6 +19,21 @@ describe("candidate comparison in an approve step", () => {
     );
   });
 
+  it("explains when keeping the group in one hotel decided the comparison", () => {
+    setLang("en");
+    const cohesion =
+      "אושר; בהשוואה למועמד מסבב 2: טוב יותר במדדים: פיצול בין מלונות כשיש מלון משותף מאומת, מספר המלונות בלילה; " +
+      "פחות טוב במדדים: סך ההשתתפויות; לינה משותפת של כל הקבוצה קודמת למדדים האלה";
+    expect(comparisonPoints(cohesion)).toEqual([
+      {
+        tone: "note",
+        text:
+          "Compared with the round 2 candidate: better on group split although a verified shared hotel exists, hotels per night; " +
+          "worse on total participations; keeping the whole group in one hotel takes precedence over those criteria.",
+      },
+    ]);
+  });
+
   it("keeps the Hebrew labels in Hebrew and ignores unknown wording", () => {
     setLang("he");
     expect(comparisonPoints(TRADEOFF)[0].text).toContain("סך ההשתתפויות");

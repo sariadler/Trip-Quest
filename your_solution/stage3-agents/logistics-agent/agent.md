@@ -44,7 +44,7 @@ Follow these rules:
 - Assign required destination documents to every included traveler. London requires DOC-UK-ETA for each included traveler.
 - Compare rejected alternatives with factual reasons from the supplied records.
 - Consider group and personal budgets, and leave room for later activities. Do not output prices or a budget total.
-- Splitting the group between hotels is allowed, but do not leave one traveler alone in a hotel without a verified reason (steps, a quiet wish, budget). If verified packages with nobody alone in a hotel are supplied, compare them; if you still leave someone alone, say why in notes.
+- This is a team-building trip. If verified shared-hotel options are supplied and any hotel is feasible for the whole group, put everyone in one feasible hotel for the whole stay: group cohesion outranks lodging savings and individual hotel preferences. Never break a traveler's step limit or personal cap for it. Split the group only when no shared hotel is feasible; then use as few hotels as possible, do not leave one traveler alone when a verified package with nobody alone is supplied, and state in notes which constraint prevents shared lodging.
 - When the budget is relaxed, each personal cap is still that traveler's stated limit: prefer lodging that keeps capped travelers within or closest to their cap.
 - If this is a revision, change only the fields named in the revision request and preserve the others.
 

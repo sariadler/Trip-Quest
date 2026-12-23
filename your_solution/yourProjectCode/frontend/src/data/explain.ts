@@ -319,9 +319,11 @@ const CRITERIA = [
   "travelers_without_activity",
   "traveler_days_without_activity",
   "personal_overrun_ils",
+  "avoidable_hotel_split",
   "avoidable_missed_shared_items",
   "min_activities_per_traveler",
   "total_participations",
+  "max_hotels_per_night",
   "avoidably_isolated_travelers",
   "unmet_wishes",
   "min_distinct_activities_per_traveler",
@@ -338,7 +340,13 @@ export function comparisonPoints(summary: string): Point[] {
     return keys.every(Boolean) ? keys.map((name) => t(key(`x.crit.${name}`))).join(", ") : null;
   };
   const body = found[2];
-  let m = /^טוב יותר במדדים: (.+); פחות טוב במדדים: (.+)$/.exec(body);
+  let m = /^טוב יותר במדדים: (.+); פחות טוב במדדים: (.+); לינה משותפת של כל הקבוצה קודמת למדדים האלה$/.exec(body);
+  if (m) {
+    const better = labels(m[1]);
+    const worse = labels(m[2]);
+    return better && worse ? [{ tone: "note", text: t("x.ta.compare.cohesion", { round, better, worse }) }] : [];
+  }
+  m = /^טוב יותר במדדים: (.+); פחות טוב במדדים: (.+)$/.exec(body);
   if (m) {
     const better = labels(m[1]);
     const worse = labels(m[2]);
