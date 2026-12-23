@@ -19,6 +19,7 @@ from trip_quest.engine import validate_plan
 from trip_quest.orchestrator import hebrew
 from trip_quest.orchestrator.contexts import WISH_CODES, traveler_constraints
 from trip_quest.orchestrator.decisions import HumanQuestion, constrained_schema
+from trip_quest.orchestrator.evaluation import accommodation_review
 from trip_quest.orchestrator.events import agent_event, log_event
 from trip_quest.orchestrator.gateway import ContractFailure, SpecialistGateway, TechnicalFailure
 from trip_quest.orchestrator.quality import (
@@ -90,6 +91,11 @@ def plan_tradeoffs(
     split = hebrew.accommodation_split_tradeoff(logistics, scenario, world)
     if split is not None:
         entries.append(("ACCOMMODATION_SPLIT", split))
+        lodging = accommodation_review(world, scenario, logistics, itinerary, report, track.relax)
+        for alone in lodging["alone_in_hotel"]:
+            entries.append(
+                (f"ACCOMMODATION_ALONE_{alone['traveler_id'].upper()}", hebrew.isolation_tradeoff(alone, scenario, report))
+            )
 
     if track.is_relaxed:
         option = next(item for item in screening.relaxed_options if item.key == track.key)

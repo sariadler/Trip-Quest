@@ -8,6 +8,7 @@ regenerate the file, then update `templates.ts` and run the frontend tests).
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,43 @@ def _entry_samples(label: str, entry: dict[str, str]) -> list[dict[str, str]]:
 
 def _violation(code: str, traveler: str) -> Violation:
     return Violation(code=code, message="m", blocking=False, constraint="c", evidence="e", traveler_ids=[traveler])
+
+
+def _isolation_samples() -> list[dict[str, str]]:
+    from test_candidate_evaluation import (
+        YAEL_ALONE,
+        _capped_at_current_cost,
+        _empty_itinerary,
+        _s2_logistics,
+        _submitted_london,
+    )
+    from trip_quest.engine import validate_logistics
+    from trip_quest.orchestrator.evaluation import accommodation_review
+
+    samples: list[dict[str, str]] = []
+    s2 = load_scenario("s2")
+    logistics, itinerary = _s2_logistics(YAEL_ALONE), _empty_itinerary()
+    report = validate_plan(s2, logistics, itinerary, world=WORLD)
+    (avoidable,) = accommodation_review(WORLD, s2, logistics, itinerary, report)["alone_in_hotel"]
+    samples += _entry_samples("ALONE_AVOIDABLE", hebrew.isolation_tradeoff(avoidable, s2, report))
+
+    rooms = {"H-ETH-1": [("single", ["noa"])], "H-ETH-2": [("double", ["dana", "yael"])], "H-ETH-3": [("double", ["itai", "ran"])]}
+    logistics = _s2_logistics(rooms)
+    tight = _capped_at_current_cost(s2, logistics, keep_uncapped="noa")
+    report = validate_logistics(tight, logistics, world=WORLD)
+    wish = next(e for e in accommodation_review(WORLD, tight, logistics, None, report)["alone_in_hotel"] if e["traveler_id"] == "noa")
+    samples += _entry_samples("ALONE_WISH", hebrew.isolation_tradeoff(wish, tight, report))
+
+    necessary = {**wish, "classification": "necessary", "best_alternative": None}
+    samples += _entry_samples("ALONE_NECESSARY", hebrew.isolation_tradeoff(necessary, tight, report))
+
+    s4, london, london_itinerary, london_report, relax = _submitted_london()
+    (costlier,) = accommodation_review(WORLD, s4, london, london_itinerary, london_report, relax)["alone_in_hotel"]
+    samples += _entry_samples("ALONE_COSTLIER", hebrew.isolation_tradeoff(costlier, s4, london_report))
+    overrun = copy.deepcopy(costlier)
+    overrun["best_alternative"].update(total_ils=london_report.computed_budget.total, personal_overrun_ils={"ran": 440, "yael": 60})
+    samples += _entry_samples("ALONE_OVERRUN", hebrew.isolation_tradeoff(overrun, s4, london_report))
+    return samples
 
 
 def build_samples() -> list[dict[str, str]]:
@@ -80,6 +118,8 @@ def build_samples() -> list[dict[str, str]]:
     gaps = [{"date": "2027-03-13", "options": [{"activity_id": "A-ETH-01", "price_pp": 70}]}, {"date": "2027-03-14", "options": []}]
     for case in clause_cases:
         samples += _entry_samples(f"CLAUSE_{case['reason']}", hebrew.participation_tradeoff("ran", {"activities": 0, "full_days_without_activity": []}, [case], gaps, S2, 3))
+
+    samples += _isolation_samples()
 
     for scenario_id in ("s1", "s2", "s3", "s4"):
         scenario_data = load_scenario(scenario_id)

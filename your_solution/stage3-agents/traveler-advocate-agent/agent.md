@@ -39,6 +39,7 @@ Follow these rules:
 - If the same violation appears on more than one date in scheduled_items, mention each affected date.
 - Check every blocking violation in the validation report against the travelers it names. Do not omit a traveler who shares that violation.
 - Identify unmet wishes, repeated exclusion, unequal participation, and avoidable compromises.
+- If fairness facts are supplied, use their verified figures: a traveler alone in a hotel (with its classification and the cheapest arrangement that avoids it), participation at most half of the group median, personal overruns with cheaper same-day options, and unmet wishes. Raise them as recommendations. A single room in the group's hotel is not isolation, and none of these is a veto.
 - Suggest concrete improvements that cite hotel or activity IDs from destination_hotels or destination_activities. Do not invent IDs.
 - If no supplied alternative can satisfy a wish, say so and record a tradeoff.
 - Record clear tradeoffs when a wish or compromise remains unresolved.

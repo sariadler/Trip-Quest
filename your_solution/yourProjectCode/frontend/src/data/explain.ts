@@ -1,5 +1,5 @@
 import { TRAVELER_NAMES, entityName } from "../i18n/content";
-import { getLang, t } from "../i18n/core";
+import { getLang, t, translate } from "../i18n/core";
 import type { MessageKey } from "../i18n/messages.en";
 import { formatDate, formatMoney } from "./analysis";
 import { passportRestrictions } from "./passport";
@@ -315,6 +315,48 @@ export function explainStep(step: ReplayStep, ctx: ExplainContext): Explanation 
   }
 }
 
+const CRITERIA = [
+  "travelers_without_activity",
+  "traveler_days_without_activity",
+  "personal_overrun_ils",
+  "avoidable_missed_shared_items",
+  "min_activities_per_traveler",
+  "total_participations",
+  "avoidably_isolated_travelers",
+  "unmet_wishes",
+  "min_distinct_activities_per_traveler",
+  "group_overrun_ils",
+] as const;
+
+/** The recorded comparison with another verified candidate (written by Python from fixed criterion labels). */
+export function comparisonPoints(summary: string): Point[] {
+  const found = /בהשוואה למועמד מסבב (\d+): (.+)$/.exec(summary);
+  if (!found) return [];
+  const round = Number(found[1]);
+  const labels = (list: string): string | null => {
+    const keys = list.split(", ").map((label) => CRITERIA.find((name) => translate("he", key(`x.crit.${name}`)) === label));
+    return keys.every(Boolean) ? keys.map((name) => t(key(`x.crit.${name}`))).join(", ") : null;
+  };
+  const body = found[2];
+  let m = /^טוב יותר במדדים: (.+); פחות טוב במדדים: (.+)$/.exec(body);
+  if (m) {
+    const better = labels(m[1]);
+    const worse = labels(m[2]);
+    return better && worse ? [{ tone: "note", text: t("x.ta.compare.tradeoff", { round, better, worse }) }] : [];
+  }
+  m = /^טוב יותר במדדים: (.+), ולא פחות טוב באף מדד$/.exec(body);
+  if (m) {
+    const better = labels(m[1]);
+    return better ? [{ tone: "ok", text: t("x.ta.compare.better", { round, better }) }] : [];
+  }
+  m = /^פחות טוב במדדים: (.+), ולא טוב יותר באף מדד$/.exec(body);
+  if (m) {
+    const worse = labels(m[1]);
+    return worse ? [{ tone: "bad", text: t("x.ta.compare.worse", { round, worse }) }] : [];
+  }
+  return body === "שקול בכל המדדים" ? [{ tone: "info", text: t("x.ta.compare.equal", { round }) }] : [];
+}
+
 function explainTravelAgent(step: ReplayStep, ctx: ExplainContext, own: Point[]): Explanation {
   const summary = step.summary;
   const actor = agentLabel("travel_agent");
@@ -353,11 +395,12 @@ function explainTravelAgent(step: ReplayStep, ctx: ExplainContext, own: Point[])
       const cost = Number(/עלות מאומתת (\d+)/.exec(summary)?.[1] ?? NaN);
       const costText = Number.isNaN(cost) ? "" : formatMoney(cost);
       const rule = /חוץ מ-(\w+)/.exec(summary)?.[1];
+      const compared = comparisonPoints(summary);
       if (rule) {
         const label = lower(relaxLabel(rule as RelaxationName));
-        return { what: t("x.ta.approveAlt", { rule: label, cost: costText }), why: null, points: [...own, ...alternativeNotes(step, rule, ctx, Number.isNaN(cost) ? null : cost)] };
+        return { what: t("x.ta.approveAlt", { rule: label, cost: costText }), why: null, points: [...own, ...compared, ...alternativeNotes(step, rule, ctx, Number.isNaN(cost) ? null : cost)] };
       }
-      return { what: t("x.ta.approve", { cost: costText }), why: null, points: own };
+      return { what: t("x.ta.approve", { cost: costText }), why: null, points: [...own, ...compared] };
     }
     case "escalate": {
       const rounds = /אחרי (\d+) סבבים/.exec(summary)?.[1];

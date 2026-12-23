@@ -35,7 +35,8 @@ from trip_quest.orchestrator.contexts import (
     revision_feedback,
     selection_context,
 )
-from trip_quest.orchestrator.quality import exclusion_review, quality_summary, schedulable_options
+from trip_quest.orchestrator import evaluation
+from trip_quest.orchestrator.quality import exclusion_review, schedulable_options
 from trip_quest.orchestrator.decisions import (
     AlternativeSelection,
     PlanningBrief,
@@ -282,10 +283,22 @@ def build_graph(rt: Runtime):
         }
         return bounds_cache[cache_key]
 
-    def _quality_key(scenario: dict[str, Any], track: Track, candidate: Any) -> list[int]:
-        return quality_summary(
+    def _profile(scenario: dict[str, Any], track: Track, candidate: Any) -> dict[str, Any]:
+        return evaluation.candidate_profile(
             world, scenario, candidate.logistics, candidate.itinerary, candidate.report, track.relax
-        )["key"]
+        )
+
+    def _peer(scenario: dict[str, Any], track: Track, current: VerifiedCandidate) -> tuple[Any, dict[str, Any] | None]:
+        """The earlier verified candidate to weigh against ``current``, with the comparison."""
+
+        best, peer = track.best_verified, track.tradeoff_peer
+        if best is not None and not _same_candidate(best, current):
+            other = best
+        elif peer is not None and not _same_candidate(peer, current):
+            other = peer
+        else:
+            return None, None
+        return other, evaluation.compare(_profile(scenario, track, current), _profile(scenario, track, other))
 
     def _same_candidate(left: Any, right: Any) -> bool:
         return left.logistics == right.logistics and left.itinerary == right.itinerary
@@ -404,14 +417,29 @@ def build_graph(rt: Runtime):
             if is_meaningful(track.itinerary, scenario, track.traveler_ids):
                 candidate = VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
                 best = track.best_verified
-                if best is None or _quality_key(scenario, track, candidate) <= _quality_key(scenario, track, best):
+                if best is None or _same_candidate(best, candidate):
                     track.best_verified = candidate
                 else:
+                    current_profile, best_profile = _profile(scenario, track, candidate), _profile(scenario, track, best)
+                    result = evaluation.compare(current_profile, best_profile)
+                    verdict = result["verdict"]
+                    keep_new = verdict in ("better", "equal") or (
+                        verdict == "tradeoff" and current_profile["priority_key"] <= best_profile["priority_key"]
+                    )
+                    if verdict == "tradeoff":
+                        track.tradeoff_peer = best if keep_new else candidate
+                    elif verdict in ("better", "equal"):
+                        track.tradeoff_peer = None
+                    if keep_new:
+                        track.best_verified = candidate
                     events.append(
-                        log_event("decision", f"Kept the round {best.round} candidate as best verified: "
-                                  "it ranks higher on the participation quality key.", track.round, track=track.key,
-                                  details={"current": _quality_key(scenario, track, candidate),
-                                           "best": _quality_key(scenario, track, best)})
+                        log_event(
+                            "decision",
+                            f"Candidate comparison with round {best.round}: {verdict}; stored best is round "
+                            f"{track.best_verified.round}.",
+                            track.round, track=track.key,
+                            details={"comparison": result, "current": current_profile, "previous_best": best_profile},
+                        )
                     )
         else:
             track.blocking_signatures = track.blocking_signatures + [signature(report.violations)]
@@ -487,26 +515,28 @@ def build_graph(rt: Runtime):
             and comparison["current_logistics_total_ils"] > comparison["cheapest_valid_logistics_total_ils"]
         )
         best = track.best_verified
-        best_is_better = bool(
-            best is not None
-            and report is not None
-            and report.passed
-            and track.itinerary is not None
-            and not _same_candidate(best, VerifiedCandidate(track.round, track.logistics, track.itinerary, report))
-            and _quality_key(scenario, track, best)
-            < _quality_key(scenario, track, VerifiedCandidate(track.round, track.logistics, track.itinerary, report))
+        current = (
+            VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
+            if report is not None and report.passed and track.itinerary is not None
+            else None
         )
+        thin = current is not None and not is_meaningful(track.itinerary, scenario, track.traveler_ids)
+        comparison_result = None
+        if current is not None and not thin:
+            target, comparison_result = _peer(scenario, track, current)
+        else:
+            target = best
+        verdict = comparison_result["verdict"] if comparison_result else None
+        best_dominates = verdict == "worse"
+        best_is_better = verdict in ("worse", "tradeoff")
         allowed = allowed_actions(
             track, max_rounds=rt.max_rounds, strip_available=strip_result is not None,
-            cheaper_logistics=cheaper_logistics, best_is_better=best_is_better,
+            cheaper_logistics=cheaper_logistics, best_is_better=best_is_better, best_dominates=best_dominates,
         )
-        thin = report is not None and report.passed and not is_meaningful(track.itinerary, scenario, track.traveler_ids)
         if thin:
             if "revise_itinerary" in allowed:
                 allowed = ["revise_itinerary"]
-            elif best is not None and not _same_candidate(
-                best, VerifiedCandidate(track.round, track.logistics, track.itinerary, report)
-            ):
+            elif best is not None and not _same_candidate(best, current):
                 allowed = ["revert_to_verified", "approve"]
 
         recommendations = track.review.recommendations if track.review is not None else []
@@ -514,8 +544,9 @@ def build_graph(rt: Runtime):
             "allowed": allowed,
             "signals": {
                 "cheaper_verified_logistics_exists": cheaper_logistics,
-                "best_verified_round": best.round if best is not None else None,
+                "best_verified_round": target.round if target is not None else None,
                 "best_verified_ranks_higher": best_is_better,
+                "comparison_with_verified_candidate": comparison_result,
             },
         }
         if len(allowed) == 1:
@@ -534,6 +565,7 @@ def build_graph(rt: Runtime):
             context = revision_context(
                 scenario, world, track, allowed, state.get("decisions", []), rt.max_rounds,
                 strip_result[1] if strip_result else None, bounds,
+                peer=target, comparison=comparison_result,
             )
             context["advocate_review_is_for_current_candidate"] = track.advocate_round == track.round and track.review is not None
             try:
@@ -561,17 +593,21 @@ def build_graph(rt: Runtime):
             summary = hebrew.approve_summary(report, track.relax)
             if track.veto_status == "rejected":
                 summary += "; הווטו של סוכן המטיילים נדחה כי המנוע לא מצא הפרה תואמת"
+            if comparison_result is not None:
+                summary += "; " + hebrew.comparison_note(comparison_result, target.round)
             events.append(agent_event("travel_agent", "approve", summary, track.round, track=track.key))
         elif action == "revert_to_verified":
-            best = track.best_verified
-            track.logistics, track.itinerary, track.plan_report = best.logistics, best.itinerary, best.report
-            track.approved = best
+            chosen = target or track.best_verified
+            track.logistics, track.itinerary, track.plan_report = chosen.logistics, chosen.itinerary, chosen.report
+            track.approved = chosen
             track.status, track.phase = "approved", "done"
-            events.append(
-                agent_event("travel_agent", "approve",
-                            f"חוזר למועמד שאומת בסבב {best.round}: " + hebrew.approve_summary(best.report, track.relax),
-                            track.round, track=track.key)
-            )
+            summary = f"חוזר למועמד שאומת בסבב {chosen.round}: " + hebrew.approve_summary(chosen.report, track.relax)
+            if comparison_result is not None and current is not None:
+                summary += "; " + hebrew.comparison_note(
+                    evaluation.compare(_profile(scenario, track, chosen), _profile(scenario, track, current)),
+                    current.round,
+                )
+            events.append(agent_event("travel_agent", "approve", summary, track.round, track=track.key))
         elif action == "escalate":
             track.status, track.phase = "unresolved", "done"
             reason = (
@@ -633,6 +669,50 @@ def build_graph(rt: Runtime):
             return revision_feedback(scenario, track.logistics_report, None)
         return []
 
+    def _passed(track: Track) -> bool:
+        return (
+            track.plan_report is not None and track.plan_report.passed
+            and track.itinerary is not None and track.contract_error is None
+        )
+
+    def _cohesion_feedback(scenario: dict[str, Any], track: Track) -> list[dict[str, Any]]:
+        if not _passed(track):
+            return []
+        review = evaluation.accommodation_review(
+            world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax
+        )
+        alone = [item for item in review["alone_in_hotel"] if item["best_alternative"] is not None]
+        if not alone:
+            return []
+        return [{
+            "code": "ACCOMMODATION_COHESION",
+            "owner": "logistics",
+            "binding": False,
+            "traveler_ids": [item["traveler_id"] for item in alone],
+            "message": "These travelers are the only group member in their hotel. Each entry has the verified "
+            "classification and the cheapest engine-checked lodging that avoids it (transport, documents and "
+            "activities unchanged).",
+            "alone_in_hotel": alone,
+        }]
+
+    def _relief_feedback(scenario: dict[str, Any], track: Track) -> list[dict[str, Any]]:
+        if not _passed(track) or "budget" not in track.relax:
+            return []
+        relief = evaluation.personal_overrun_relief(
+            world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax
+        )
+        if not relief:
+            return []
+        return [{
+            "code": "PERSONAL_OVERRUN_RELIEF",
+            "owner": "itinerary",
+            "binding": False,
+            "traveler_ids": [item["traveler_id"] for item in relief],
+            "message": "These travelers are above their personal cap (disclosed to Noa). Cheaper activities they "
+            "may join on the same date are listed; swap rather than remove them from shared experiences.",
+            "travelers": relief,
+        }]
+
     def _route_itinerary_revision(
         scenario: dict[str, Any], track: Track, choice: RevisionDecision,
         recommendations: list[Any], fields: dict[str, Any],
@@ -671,6 +751,7 @@ def build_graph(rt: Runtime):
             _feedback(scenario, track)
             + _adopted(recommendations, choice.adopted_recommendations)
             + participation_feedback(world, scenario, track)
+            + _relief_feedback(scenario, track)
         )
         track.pending = {
             "target": "itinerary",
@@ -714,7 +795,11 @@ def build_graph(rt: Runtime):
             round=new_round,
             preserve_fields=preserve,
         )
-        feedback = _feedback(scenario, track) + _adopted(recommendations, choice.adopted_recommendations)
+        feedback = (
+            _feedback(scenario, track)
+            + _adopted(recommendations, choice.adopted_recommendations)
+            + _cohesion_feedback(scenario, track)
+        )
         comparison = logistics_cost_comparison(track, bounds)
         limited: dict[str, int] = {}
         if track.itinerary is not None and track.plan_report is not None:

@@ -49,6 +49,7 @@ Follow these rules:
 - Keep the sum of activity price_pp values inside remaining_group_budget_ils and each traveler's remaining personal budget. Python will compute the official totals.
 - Before returning, add up price_pp for every activity each budget-limited traveler joins. That sum must not exceed the traveler's value in remaining_personal_budget_ils. If it does, remove that traveler from optional paid activities. Write the sum in participation_notes.
 - Also add up price_pp multiplied by the number of participants for every scheduled activity. That group sum must not exceed remaining_group_budget_ils. Keep a safety margin rather than landing exactly on the limit, and write the sum in participation_notes.
+- If the budget is relaxed and personal caps still matter is supplied, keep each capped traveler in the shared experiences with free or cheaper options instead of paid ones. Do not fix an overrun by leaving a traveler out of most activities.
 - Prefer variety: do not schedule the same activity for the same traveler more than once unless no other open activity fits.
 - Do not claim in participation_notes that hours, duration, or budget are satisfied unless the schedule actually satisfies them.
 - Consider nature, quiet, and nightlife wishes, but treat them as optional preferences.

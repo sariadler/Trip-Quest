@@ -68,6 +68,7 @@ class Track:
     contract_error: dict[str, str] | None = None
     pending: dict[str, Any] | None = None
     best_verified: VerifiedCandidate | None = None
+    tradeoff_peer: VerifiedCandidate | None = None
     approved: VerifiedCandidate | None = None
     blocking_signatures: list[tuple] = field(default_factory=list)
     itinerary_fingerprints: list[str] = field(default_factory=list)

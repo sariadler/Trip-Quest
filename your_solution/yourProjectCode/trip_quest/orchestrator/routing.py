@@ -82,7 +82,7 @@ ACTION_DESCRIPTIONS = {
     "revise_itinerary": "Send named dates back to the Itinerary Agent. Other dates are preserved.",
     "revise_logistics": "Send named logistics fields back to the Logistics Agent. The itinerary is kept and revalidated when possible.",
     "strip_flagged_items": "Orchestrator correction without a specialist call: remove only the items or participants the engine flagged (see strip_preview). It opens the next round, where the result is revalidated and reviewed.",
-    "revert_to_verified": "Discard the current candidate and approve the best earlier candidate that passed every hard check (see best_verified_candidate).",
+    "revert_to_verified": "Discard the current candidate and approve the earlier candidate that passed every hard check (see best_verified_candidate and its comparison with the current candidate).",
     "escalate": "Stop this track as unresolved. No plan is approved for it.",
 }
 
@@ -399,6 +399,7 @@ def allowed_actions(
     strip_available: bool,
     cheaper_logistics: bool = False,
     best_is_better: bool = False,
+    best_dominates: bool = False,
 ) -> list[str]:
     """Legal next actions. Every material change consumes a round.
 
@@ -406,6 +407,9 @@ def allowed_actions(
     round only approve, revert_to_verified, or escalate remain. The remove-only
     strip is a correction like any other: it opens the next round, and the
     stripped candidate is fully revalidated and reviewed in that round.
+    ``best_dominates`` means an earlier verified candidate is at least as good
+    on every quality criterion and better on one: the current candidate cannot
+    be approved, only revised or replaced by that candidate.
     """
 
     report = track.plan_report
@@ -418,6 +422,8 @@ def allowed_actions(
         and track.veto_status != "verified"
     )
     if candidate_ok:
+        if best_dominates and track.best_verified is not None:
+            return (["revise_itinerary", "revise_logistics"] if rounds_left else []) + ["revert_to_verified"]
         actions = ["approve"]
         if rounds_left:
             actions += ["revise_itinerary", "revise_logistics"]

@@ -124,6 +124,38 @@ const RULES: Rule[] = [
     },
   ],
 
+  // ---- traveler alone in a hotel -----------------------------------------
+  [
+    new RegExp(`^${NAME} לן/ה לבד ב-(H-[A-Z]{3}-\\d+(?:, H-[A-Z]{3}-\\d+)*) ב-(\\d+) לילות, ושאר הקבוצה במלון אחר$`),
+    (m) => `${name(m[1])} sleeps alone at ${m[2]} for ${m[3]} nights, while the rest of the group is in another hotel`,
+  ],
+  [new RegExp(`^${NAME} נשאר/ת לבד במלון בתוכנית המאושרת$`), (m) => `${name(m[1])} stays alone in that hotel in the approved plan`],
+  [
+    new RegExp(`^אין סידור לינה שעומד בכל האילוצים הקשיחים ובו ${NAME} חולק/ת מלון עם מטיילים אחרים$`),
+    (m) => `No lodging arrangement that meets every hard constraint lets ${name(m[1])} share a hotel with other travelers`,
+  ],
+  [
+    new RegExp(`^כל סידור מאומת שבו ${NAME} לא לבד מוציא את (.+) ממלון שקט; הזול מביניהם עולה (\\d+) ₪ בסך הכול$`),
+    (m) => {
+      const who = names(m[2]);
+      return who === null
+        ? null
+        : `Every verified arrangement in which ${name(m[1])} is not alone takes ${who} out of a quiet hotel; the cheapest of them costs ${money(m[3])} in total`;
+    },
+  ],
+  [
+    new RegExp(
+      `^הסידור המאומת הזול ביותר שבו ${NAME} לא לבד, בלי להוציא מטייל שביקש שקט ממלון שקט, עולה (\\d+) ₪ בסך הכול, ` +
+        `(?:לא יותר מהתוכנית \\((\\d+) ₪\\), והוא לא נבחר|(\\d+) ₪ יותר מהתוכנית|אבל מגדיל את החריגה מהתקרות האישיות ב-(\\d+) ₪)$`,
+    ),
+    (m) => {
+      const head = `The cheapest verified arrangement in which ${name(m[1])} is not alone, without taking a traveler who asked for quiet out of a quiet hotel, costs ${money(m[2])} in total`;
+      if (m[3]) return `${head}, no more than the plan (${money(m[3])}), and it was not chosen`;
+      if (m[4]) return `${head}, ${money(m[4])} more than the plan`;
+      return `${head}, but it increases the personal cap overruns by ${money(m[5])}`;
+    },
+  ],
+
   // ---- wishes ------------------------------------------------------------
   [
     new RegExp(`^${NAME} ביקש/ה שקט, והמלון \\((.+)\\) לא מסומן כשקט$`),

@@ -588,6 +588,72 @@ def accommodation_split_tradeoff(
     }
 
 
+def isolation_tradeoff(
+    entry: dict[str, Any], scenario: dict[str, Any], report: ValidationReport
+) -> dict[str, str]:
+    """Tradeoff for a traveler who is the only group member in their hotel.
+
+    ``entry`` is one ``alone_in_hotel`` record of the accommodation review; the
+    reason restates its verified classification and the engine-checked cost
+    of the cheapest arrangement that avoids it.
+    """
+
+    traveler_id = entry["traveler_id"]
+    who = name_of(scenario, traveler_id)
+    alternative = entry.get("best_alternative") or {}
+    budget = report.computed_budget
+    current_overrun = sum(
+        max(0, budget.per_traveler[t["id"]] - t["personal_budget_ils"])
+        for t in scenario["travelers"]
+        if t.get("personal_budget_ils") is not None and t["id"] in budget.per_traveler
+    )
+    total = alternative.get("total_ils")
+    classification = entry["classification"]
+    if classification == "necessary":
+        reason = f"אין סידור לינה שעומד בכל האילוצים הקשיחים ובו {who} חולק/ת מלון עם מטיילים אחרים"
+    elif classification == "wish_tradeoff":
+        reason = (
+            f"כל סידור מאומת שבו {who} לא לבד מוציא את {names(scenario, alternative['quiet_wish_hotel_lost_for'])} "
+            f"ממלון שקט; הזול מביניהם עולה {total} ₪ בסך הכול"
+        )
+    else:
+        prefix = (
+            f"הסידור המאומת הזול ביותר שבו {who} לא לבד, בלי להוציא מטייל שביקש שקט ממלון שקט, "
+            f"עולה {total} ₪ בסך הכול"
+        )
+        added_overrun = sum(alternative["personal_overrun_ils"].values()) - current_overrun
+        if classification == "avoidable":
+            reason = f"{prefix}, לא יותר מהתוכנית ({budget.total} ₪), והוא לא נבחר"
+        elif total > budget.total:
+            reason = f"{prefix}, {total - budget.total} ₪ יותר מהתוכנית"
+        else:
+            reason = f"{prefix}, אבל מגדיל את החריגה מהתקרות האישיות ב-{added_overrun} ₪"
+    return {
+        "traveler_id": traveler_id,
+        "issue": f"{who} לן/ה לבד ב-{', '.join(entry['hotel_ids'])} ב-{len(entry['nights'])} לילות, ושאר הקבוצה במלון אחר",
+        "decision": f"{who} נשאר/ת לבד במלון בתוכנית המאושרת",
+        "reason": reason,
+    }
+
+
+def comparison_note(comparison: dict[str, Any], other_round: int) -> str:
+    """One sentence on how a candidate compares with another verified candidate."""
+
+    from trip_quest.orchestrator.evaluation import CRITERION_HE
+
+    better = ", ".join(CRITERION_HE[name] for name in comparison["better_on"])
+    worse = ", ".join(CRITERION_HE[name] for name in comparison["worse_on"])
+    head = f"בהשוואה למועמד מסבב {other_round}: "
+    verdict = comparison["verdict"]
+    if verdict == "tradeoff":
+        return f"{head}טוב יותר במדדים: {better}; פחות טוב במדדים: {worse}"
+    if verdict == "better":
+        return f"{head}טוב יותר במדדים: {better}, ולא פחות טוב באף מדד"
+    if verdict == "worse":
+        return f"{head}פחות טוב במדדים: {worse}, ולא טוב יותר באף מדד"
+    return f"{head}שקול בכל המדדים"
+
+
 def relaxation_tradeoffs(
     option: RelaxedOption,
     report: ValidationReport,

@@ -130,14 +130,23 @@ def test_logistics_context_shows_reference_packages_and_lodging_shares():
 def test_logistics_revision_for_budget_carries_cost_comparison():
     client = ScriptedClient(happy_script(
         LogisticsProposal=[PRICEY_S2_LOGISTICS, witness("s2", "ETH")],
-        ItineraryProposal=[greedy_itinerary(per_day=4)],
-        TravelerReview=[review(), review()],
-        RevisionDecision=[decision("revise_logistics", logistics_fields=["lodging"]), decision("approve")],
+        ItineraryProposal=[greedy_itinerary(per_day=4), greedy_itinerary(per_day=4)],
+        TravelerReview=[review(), review(), review()],
+        RevisionDecision=[
+            decision("revise_logistics", logistics_fields=["lodging"]),
+            decision("revise_itinerary", itinerary_dates=S2_DATES),
+            decision("approve"),
+        ],
     ))
     result = run_workflow("s2", client, world=WORLD)
     second = [c for c in client.calls if c["title"] == "LogisticsProposal"][1]["context"]
     cost = [item for item in second["revision_feedback"] if item["code"] == "LOGISTICS_COST_SHARE"]
     assert cost and cost[0]["current_logistics_total_ils"] > cost[0]["cheapest_valid_logistics_total_ils"]
+    # Cheaper lodging that loses Noa's quiet hotel and spends none of the saving is dominated:
+    # it may be revised or replaced, not approved.
+    decided = [d for d in result["decisions"] if d["decision_type"] == "revision_decision"]
+    assert decided[1]["signals"]["comparison_with_verified_candidate"]["verdict"] == "worse"
+    assert "approve" not in decided[1]["allowed"]
     assert result["outcome"] == "feasible"
     assert_official(result)
 

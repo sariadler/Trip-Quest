@@ -27,6 +27,14 @@ from trip_quest.data_access import (
     weekday_code,
 )
 from trip_quest.feasibility import ScreeningResult
+from trip_quest.orchestrator.evaluation import (
+    PRIORITY_RULE,
+    accommodation_review,
+    candidate_profile,
+    fairness_facts,
+    lodging_options,
+    personal_overrun_relief,
+)
 from trip_quest.orchestrator.quality import (
     exclusion_review,
     gap_suggestions,
@@ -162,6 +170,19 @@ def logistics_context(
         key: item.get("reference_packages", []) for key, item in bounds.items() if key in allowed
     }
     ctx["lodging_cost_per_traveler_full_stay_ils"] = lodging_cost_table(world, allowed, len(trip_nights(scenario)))
+    cohesive = {}
+    for destination, info in destinations.items():
+        if not info["outbound_operating_on_start_date"] or not info["return_operating_on_end_date"]:
+            continue
+        cheapest = {
+            "outbound": min(info["outbound_operating_on_start_date"], key=lambda r: (r["price_pp"], r["id"])),
+            "return": min(info["return_operating_on_end_date"], key=lambda r: (r["price_pp"], r["id"])),
+        }
+        documents = list(world.destinations[destination].get("documents", []))
+        cohesive[destination] = lodging_options(
+            world, scenario, destination, track.traveler_ids, track.relax, cheapest, documents
+        )
+    ctx["verified_packages_with_nobody_alone_in_a_hotel"] = cohesive
     ctx["orchestrator_brief"] = {
         "priorities": brief.get("priorities", []),
         "logistics_guidance": brief.get("logistics_guidance", ""),
@@ -180,7 +201,16 @@ def logistics_context(
         "shekel no traveler can spend on activities. If you choose a costlier package, state the reason.",
         "lodging_cost_per_traveler_full_stay_ils shows each traveler's share for the whole stay: a single room "
         "is paid by one traveler, a double room is split between its two occupants.",
+        "verified_packages_with_nobody_alone_in_a_hotel are engine-checked packages (cheapest transport) in "
+        "which every traveler shares a hotel with at least one other traveler. Splitting the group is allowed, "
+        "but leaving one traveler alone in a hotel is a social cost: do it only for a verified reason (steps, "
+        "a quiet wish, budget) and state the reason and the price difference in notes.",
     ]
+    if "budget" in track.relax:
+        ctx["notes"].append(
+            "Budget is relaxed, but each personal cap is still that traveler's stated limit: prefer lodging that "
+            "keeps capped travelers within or closest to their cap (see personal_overrun_ils in the packages)."
+        )
     return ctx
 
 
@@ -457,6 +487,18 @@ def itinerary_context(
             "participation (price_pp per traveler) makes the overrun larger: build a full plan for everyone, "
             "and prefer free and cheap options. Python computes the official totals."
         )
+        soft = {
+            traveler_id: value
+            for traveler_id, value in (ctx["remaining_personal_budget_ils"] or {}).items()
+            if value is not None
+        }
+        if soft:
+            ctx["spend_limits"]["personal_caps_still_matter"] = {
+                "remaining_personal_budget_ils": soft,
+                "rule": "Every personal overrun is disclosed to Noa and paid beyond that traveler's stated limit. "
+                "Keep capped travelers in the shared experiences with free or cheaper options on the same day "
+                "instead of paid ones; do not solve an overrun by leaving a traveler out of most activities.",
+            }
     ctx["wish_support"] = destination_facts(world, track.logistics.destination, scenario)
     days = len(trip_dates(scenario))
     ctx["participation_guidance"] = {
@@ -499,6 +541,16 @@ def advocate_context(scenario: dict[str, Any], world: World, track: Any) -> dict
     ctx["missed_shared_items"] = exclusion_review(
         world, scenario, track.logistics, track.itinerary, track.plan_report, track.relax
     )["missed_shared_items"]
+    report = track.plan_report
+    if report is not None and report.passed:
+        ctx["fairness_facts"] = fairness_facts(world, scenario, track.logistics, track.itinerary, report, track.relax)
+        ctx["notes"] = ctx["notes"] + [
+            "fairness_facts are verified: accommodation.alone_in_hotel lists travelers who are the only group "
+            "member in their hotel, with the verified classification and the cheapest engine-checked arrangement "
+            "that avoids it. A single room in the group's hotel is not isolation.",
+            "Raise avoidable isolation, participation at most half of the group median, personal overruns with "
+            "relief_options, and unmet wishes as recommendations with the verified figures. None of them is a veto.",
+        ]
     return ctx
 
 
@@ -584,6 +636,9 @@ def revision_context(
     max_rounds: int,
     strip_preview: list[str] | None,
     bounds: dict[str, Any] | None = None,
+    *,
+    peer: Any = None,
+    comparison: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     report = track.plan_report
     review = track.review
@@ -649,15 +704,24 @@ def revision_context(
             context["candidate_quality"] = quality_summary(
                 world, scenario, track.logistics, track.itinerary, report, track.relax
             )
-    best = track.best_verified
-    if best is not None and (best.itinerary != track.itinerary or best.logistics != track.logistics):
+            context["candidate_evaluation"] = candidate_profile(
+                world, scenario, track.logistics, track.itinerary, report, track.relax
+            )
+            context["accommodation_review"] = accommodation_review(
+                world, scenario, track.logistics, track.itinerary, report, track.relax
+            )
+            relief = personal_overrun_relief(world, scenario, track.logistics, track.itinerary, report, track.relax)
+            if relief:
+                context["personal_overrun_relief"] = relief
+    other = peer if peer is not None else track.best_verified
+    if other is not None and (other.itinerary != track.itinerary or other.logistics != track.logistics):
         context["best_verified_candidate"] = {
-            "round": best.round,
-            "quality": quality_summary(world, scenario, best.logistics, best.itinerary, best.report, track.relax),
-            "total_ils": best.report.computed_budget.total if best.report.computed_budget else None,
-            "quality_key_rule": "lower key is better: travelers without activity, traveler-days without "
-            "activity, avoidable missed shared items, then more activities for the least served traveler, "
-            "more distinct activities, more shared items",
+            "round": other.round,
+            "evaluation": candidate_profile(world, scenario, other.logistics, other.itinerary, other.report, track.relax),
+            "total_ils": other.report.computed_budget.total if other.report.computed_budget else None,
+            "current_compared_with_it": comparison,
+            "rule": PRIORITY_RULE + " 'worse' means the current candidate cannot be approved; 'tradeoff' "
+            "means you decide which candidate serves the travelers better and say why.",
         }
     if track.logistics is not None:
         context["destination_facts"] = destination_facts(world, track.logistics.destination, scenario)
