@@ -19,6 +19,8 @@ from google.genai import types
 from pydantic import BaseModel
 
 CODE_DIR = Path(__file__).resolve().parents[1]
+# Used when GEMINI_MODEL is empty. Every recorded live run used this model.
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_SCHEMA_KEYS = {
     "$id",
     "$defs",
@@ -49,6 +51,11 @@ INITIAL_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 20.0
 MAX_RETRY_AFTER_SECONDS = 60.0
 BACKOFF_JITTER_SECONDS = 1.0
+# "High demand" overload responses last longer than a rate-limit window, so
+# they wait progressively longer. Three waits at most (MAX_GENERATION_ATTEMPTS
+# is unchanged), so one logical generation waits at most about 53 s.
+OVERLOAD_STATUS_CODES = {500, 502, 503, 504, 529}
+OVERLOAD_BACKOFF_SECONDS = (5.0, 15.0, 30.0)
 # A 429 states its wait only in the error body ("retryDelay": "33s" / "Please retry in 33.8s").
 RETRY_DELAY_IN_BODY = re.compile(r"retryDelay['\"]?\s*:\s*['\"](\d+(?:\.\d+)?)s|retry in (\d+(?:\.\d+)?)s", re.IGNORECASE)
 QUOTA_EXHAUSTED_MARKERS = (
@@ -101,11 +108,9 @@ def _redact(message: str, api_key: str) -> str:
 def load_gemini_settings() -> tuple[str, str]:
     load_dotenv(CODE_DIR / ".env")
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = os.getenv("GEMINI_MODEL", "").strip()
-    if not api_key or not model:
-        raise GeminiConfigError(
-            "GEMINI_API_KEY and GEMINI_MODEL must be set in yourProjectCode/.env"
-        )
+    model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+    if not api_key:
+        raise GeminiConfigError("GEMINI_API_KEY must be set in yourProjectCode/.env")
     return api_key, model
 
 
@@ -217,12 +222,21 @@ def backoff_delay_seconds(
     *,
     retry_after: float | None = None,
     rng: Callable[[], float] | None = None,
+    status: int | None = None,
 ) -> float:
-    """Return the wait before the next attempt. retry_index starts at 1."""
+    """Return the wait before the next attempt. retry_index starts at 1.
+
+    A provider wait instruction (Retry-After header or retryDelay) wins, bounded
+    by MAX_RETRY_AFTER_SECONDS. Overload errors follow OVERLOAD_BACKOFF_SECONDS;
+    everything else uses short exponential backoff.
+    """
 
     if retry_after is not None:
         return min(MAX_RETRY_AFTER_SECONDS, retry_after)
     random_fn = rng or random.random
+    if status in OVERLOAD_STATUS_CODES:
+        step = OVERLOAD_BACKOFF_SECONDS[min(retry_index, len(OVERLOAD_BACKOFF_SECONDS)) - 1]
+        return step + random_fn() * BACKOFF_JITTER_SECONDS
     base = min(MAX_BACKOFF_SECONDS, INITIAL_BACKOFF_SECONDS * (2 ** (retry_index - 1)))
     jitter = random_fn() * BACKOFF_JITTER_SECONDS
     return min(MAX_BACKOFF_SECONDS, base + jitter)
@@ -323,7 +337,11 @@ class GeminiClient:
                     ) from exc
             else:
                 attempts.append({"attempt": attempt, "ok": True, "retryable": False})
-                payload = self._parse_response(response)
+                try:
+                    payload = self._parse_response(response)
+                except GeminiResponseError:
+                    self._store_metadata(started, attempts, success=False, usage=usage_metadata_dict(response))
+                    raise
                 self._store_metadata(
                     started,
                     attempts,
@@ -336,6 +354,7 @@ class GeminiClient:
                 attempt,
                 retry_after=retry_after_seconds(last_error) if last_error else None,
                 rng=self._rng,
+                status=error_status_code(last_error) if last_error else None,
             )
             attempts[-1]["sleep_seconds"] = delay
             self._sleeper(delay)

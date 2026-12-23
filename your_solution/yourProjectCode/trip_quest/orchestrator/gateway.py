@@ -7,8 +7,9 @@ text), and separates two failure kinds:
 
 - ``TechnicalFailure``: the API failed after its bounded retries, or the
   generation budget is spent. The run cannot reach a truthful decision.
-- ``ContractFailure``: the model answered, but the answer broke its contract.
-  This is a planning failure and is handled inside the round limit.
+- ``ContractFailure``: the model answered, but the answer broke its contract
+  (including an empty or non-JSON answer). This is a planning failure and is
+  handled inside the round limit.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from trip_quest.contracts import (
 )
 from trip_quest.data_access import World
 from trip_quest.feasibility import ScreeningResult
-from trip_quest.gemini_client import GeminiError, SupportsGenerateJson, generation_schema
+from trip_quest.gemini_client import GeminiError, GeminiResponseError, SupportsGenerateJson, generation_schema
 from trip_quest.orchestrator import contexts
 from trip_quest.orchestrator.decisions import load_orchestrator_prompt
 from trip_quest.orchestrator.routing import personal_veto_supported
@@ -105,6 +106,10 @@ class SpecialistGateway:
         started = time.perf_counter()
         try:
             payload = self.client.generate_json(prompt, schema)
+        except GeminiResponseError as exc:
+            record.update(self._runtime(started))
+            record["error"] = {"kind": "contract", "type": type(exc).__name__, "message": _short(str(exc))}
+            raise ContractFailure(agent, str(exc)) from exc
         except GeminiError as exc:
             record.update(self._runtime(started))
             record["error"] = {"kind": "technical", "type": type(exc).__name__, "message": _short(str(exc))}
@@ -126,6 +131,10 @@ class SpecialistGateway:
             "infrastructure_retries": meta.get("infrastructure_retries", 0),
             "usage": meta.get("usage"),
             "model": meta.get("model"),
+            "attempt_log": [
+                {key: item.get(key) for key in ("attempt", "ok", "retryable", "status_code", "sleep_seconds")}
+                for item in meta.get("attempt_log") or []
+            ],
             "raw_response": getattr(self.client, "last_raw_text", None),
         }
 

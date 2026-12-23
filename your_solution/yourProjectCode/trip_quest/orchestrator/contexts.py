@@ -656,9 +656,11 @@ def revision_context(
     *,
     peer: Any = None,
     comparison: dict[str, Any] | None = None,
+    screened_recommendations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     report = track.plan_report
     review = track.review
+    screening = {entry["index"]: entry for entry in screened_recommendations or []}
     options = schedulable_options(world, scenario, track.logistics) if track.logistics else {}
     context: dict[str, Any] = {
         "track": {"key": track.key, "relaxes": list(track.relax), "traveler_ids": list(track.traveler_ids)},
@@ -727,8 +729,23 @@ def revision_context(
             context["accommodation_review"] = accommodation_review(
                 world, scenario, track.logistics, track.itinerary, report, track.relax
             )
+            shared = shared_hotel_review(world, scenario, track.logistics, track.relax)
             if max_hotels_per_night(scenario, track.logistics) > 1:
-                context["shared_hotel_review"] = shared_hotel_review(world, scenario, track.logistics, track.relax)
+                context["shared_hotel_review"] = shared
+            else:
+                context["shared_hotel_options"] = {
+                    "rule": "The group already shares one hotel. Only hotels with feasible true can host the whole "
+                    "group (engine-checked: step limits, personal caps, group budget unless relaxed). A hotel with "
+                    "blocked_by cannot host everyone; moving the group there breaks the listed limit.",
+                    "hotels": [
+                        {
+                            "hotel_id": h["hotel_id"], "quiet": h["quiet"], "steps": h["steps"], "feasible": h["feasible"],
+                            "delta_vs_current_logistics_ils": h.get("delta_vs_current_logistics_ils"),
+                            "blocked_by": h["blocked_by"],
+                        }
+                        for h in shared["hotels"]
+                    ],
+                }
             relief = personal_overrun_relief(world, scenario, track.logistics, track.itinerary, report, track.relax)
             if relief:
                 context["personal_overrun_relief"] = relief
@@ -757,9 +774,22 @@ def revision_context(
             "veto_note": track.veto_note,
             "findings": [item.model_dump() for item in review.findings],
             "recommendations": [
-                {"index": index, **item.model_dump(exclude={"binding"})}
+                {
+                    "index": index, **item.model_dump(exclude={"binding"}),
+                    **(
+                        {
+                            "owner": screening[index]["owner"],
+                            "adoptable": not screening[index]["rejected"],
+                            "rejection_reasons": screening[index]["rejection_reasons"],
+                        }
+                        if index in screening else {}
+                    ),
+                }
                 for index, item in enumerate(review.recommendations)
             ],
+            "recommendation_rule": "Only recommendations with adoptable true can be adopted. owner names the "
+            "specialist it is routed to; adopt it with the matching revise action. A rejected recommendation "
+            "names a package ID that the engine data forbids (unknown, other destination, or a hard limit).",
         }
     return context
 

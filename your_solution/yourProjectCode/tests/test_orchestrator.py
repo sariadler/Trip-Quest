@@ -284,6 +284,21 @@ def test_contract_failure_consumes_a_round_not_the_run():
     assert result["calls"][2]["error"]["kind"] == "contract"
 
 
+def test_non_json_model_output_is_invalid_output_not_a_provider_failure():
+    from trip_quest.gemini_client import GeminiResponseError
+
+    client = ScriptedClient(happy_script(
+        ItineraryProposal=[GeminiResponseError("Gemini returned a non-JSON response."), greedy_itinerary()],
+        RevisionDecision=[decision("approve")],
+    ))
+    result = run_workflow("s2", client, world=WORLD)
+
+    assert result["outcome"] == "feasible"
+    assert result["calls"][2]["error"] == {
+        "kind": "contract", "type": "GeminiResponseError", "message": "Gemini returned a non-JSON response.",
+    }
+
+
 def test_logistics_violation_goes_to_logistics_and_preserves_other_fields():
     good = witness("s2", "ETH")
     scenario = load_scenario("s2")
@@ -542,6 +557,67 @@ def test_generation_budget_is_a_hard_stop():
     assert result["outcome"] == "technical_failure"
     assert result["generations_used"] == 3
     assert len(client.calls) == 3
+
+
+def test_failure_summary_is_actionable_classified_and_secret_free(tmp_path):
+    from trip_quest.orchestrator.runner import failure_summary
+
+    leaked = "AIza" + "x" * 35
+    client = ScriptedClient(happy_script(LogisticsProposal=[GeminiAPIError(f"503 UNAVAILABLE key={leaked}")]))
+    result = run_workflow("s2", client, world=WORLD)
+    text = failure_summary(result, tmp_path / "s2")
+
+    assert "scenario s2 - PROVIDER_FAILURE" in text and "agent: logistics" in text
+    assert "not an infeasibility conclusion" in text and str(tmp_path / "s2") in text
+    assert leaked not in text and "Rerun later" in text
+
+    budget = run_workflow("s2", ScriptedClient(happy_script()), world=WORLD, max_generations=2)
+    assert "GENERATION_BUDGET_EXHAUSTED" in failure_summary(budget, None)
+    assert "not saved" in failure_summary(budget, None)
+
+    feasible = run_workflow("s2", ScriptedClient(happy_script()), world=WORLD)
+    assert failure_summary(feasible, None) is None
+
+
+def test_unresolved_negotiation_is_classified_separately_from_technical_failures():
+    from trip_quest.orchestrator.runner import failure_category
+
+    assert failure_category({"outcome": "unresolved", "error": None}) == "NEGOTIATION_UNRESOLVED"
+    assert failure_category({"outcome": "technical_failure", "error": {"message": "Gemini authentication failed: 401"}}) \
+        == "PROVIDER_AUTH_FAILURE"
+    assert failure_category({"outcome": "technical_failure", "error": {
+        "message": "You exceeded your current quota, please check your plan and billing details."}}) \
+        == "PROVIDER_QUOTA_EXHAUSTED"
+    assert failure_category({"outcome": "infeasible", "error": None}) is None
+
+
+def test_provider_failure_during_alternatives_is_not_reported_as_infeasible(tmp_path):
+    script = s4_script(["ETH:abroad_only", "ATH:passport"])
+    script["TravelerReview"] = [review(), GeminiAPIError("503 UNAVAILABLE after retries")]
+    result = run_workflow("s4", ScriptedClient(script), world=WORLD)
+
+    assert result["outcome"] == "technical_failure"
+    assert result["trip_plan"] is None and result["trace"] is None
+    assert write_outputs(result, tmp_path) == []
+
+
+def test_provider_usage_aggregates_attempts_retries_failures_and_tokens():
+    from trip_quest.orchestrator.runner import provider_usage
+
+    calls = [
+        {"model": "m", "attempts": 1, "infrastructure_retries": 0, "elapsed_ms": 10,
+         "usage": {"prompt_token_count": 5, "candidates_token_count": 2, "total_token_count": 7}},
+        {"model": "m", "attempts": 3, "infrastructure_retries": 2, "elapsed_ms": 30, "usage": None,
+         "error": {"kind": "contract"}},
+        {"model": "m", "attempts": 4, "infrastructure_retries": 3, "elapsed_ms": 40, "usage": None,
+         "error": {"kind": "technical"}},
+    ]
+    usage = provider_usage(calls)
+
+    assert usage["models"] == ["m"]
+    assert (usage["logical_generations"], usage["attempts"], usage["infrastructure_retries"]) == (3, 8, 5)
+    assert (usage["technical_failures"], usage["contract_failures"]) == (1, 1)
+    assert usage["tokens"]["total_token_count"] == 7 and usage["elapsed_ms"] == 80
 
 
 # --------------------------------------------------------------------------

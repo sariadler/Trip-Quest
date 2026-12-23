@@ -123,8 +123,8 @@ def constrained_schema(
     for (model_name, field), values in limits.items():
         node = _property(schema, model_name, field)
         if field == "adopted_recommendations":
-            node["items"]["minimum"] = 0
-            node["items"]["maximum"] = max(len(values) - 1, 0)
+            node["items"]["minimum"] = min(values, default=0)
+            node["items"]["maximum"] = max(values, default=0)
             node["maxItems"] = len(values)
             continue
         if values:

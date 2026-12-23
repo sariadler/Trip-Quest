@@ -26,6 +26,7 @@ from trip_quest.orchestrator.runner import (
     CANDIDATES_DIR,
     DEFAULT_MAX_GENERATIONS,
     OUTPUTS_DIR,
+    failure_summary,
     run_workflow,
     write_evidence,
     write_outputs,
@@ -155,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
                     "outcome": result["outcome"],
                     "reason": result["outcome_reason"],
                     "generations_used": result["generations_used"],
+                    "provider_usage": result["provider_usage"],
                     "tracks": result["tracks"],
                     "outputs": [str(path) for path in written],
                     "trace": result["trace"],
@@ -163,7 +165,9 @@ def main(argv: list[str] | None = None) -> int:
                 indent=2,
             )
         )
-        if result["outcome"] not in {"feasible", "infeasible"}:
+        summary = failure_summary(result, evidence_dir / sid if evidence_dir is not None else None)
+        if summary is not None:
+            print(summary, file=sys.stderr)
             exit_code = 2
     return exit_code
 
@@ -172,5 +176,6 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except GeminiError as exc:
-        print(f"error={type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"TRIPQUEST RUN FAILED before planning: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print("  next step: check GEMINI_API_KEY (and GEMINI_MODEL, if set) in yourProjectCode/.env", file=sys.stderr)
         raise SystemExit(1)

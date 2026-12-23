@@ -37,6 +37,7 @@ from trip_quest.orchestrator.contexts import (
 )
 from trip_quest.orchestrator import evaluation
 from trip_quest.orchestrator.quality import exclusion_review, schedulable_options
+from trip_quest.orchestrator.recommendations import adoptable_indexes, screen_recommendations
 from trip_quest.orchestrator.decisions import (
     AlternativeSelection,
     PlanningBrief,
@@ -549,6 +550,13 @@ def build_graph(rt: Runtime):
                 allowed = ["revert_to_verified", "approve"]
 
         recommendations = track.review.recommendations if track.review is not None else []
+        screened = screen_recommendations(
+            world, scenario, recommendations,
+            destination=track.logistics.destination if track.logistics is not None else None,
+            traveler_ids=list(track.traveler_ids),
+            group_shares_one_hotel=track.logistics is not None and evaluation.max_hotels_per_night(scenario, track.logistics) == 1,
+        )
+        adoptable = adoptable_indexes(screened)
         decision_fields: dict[str, Any] = {
             "allowed": allowed,
             "signals": {
@@ -559,6 +567,12 @@ def build_graph(rt: Runtime):
                 "comparison_with_verified_candidate": comparison_result,
             },
         }
+        rejected = [entry for entry in screened if entry["rejected"]]
+        if rejected:
+            decision_fields["rejected_recommendations"] = [
+                {**entry, "recommendation": recommendations[entry["index"]].model_dump(exclude={"binding"})}
+                for entry in rejected
+            ]
         if len(allowed) == 1:
             choice = RevisionDecision(action=allowed[0], rationale="Only one action is allowed by the orchestrator rules.")
             decided_by = "python_rule"
@@ -570,12 +584,11 @@ def build_graph(rt: Runtime):
                     name for name in LOGISTICS_FIELD_NAMES if name != "destination" or len(track.destinations) > 1
                 ],
             }
-            if recommendations:
-                limits[("RevisionDecision", "adopted_recommendations")] = list(range(len(recommendations)))
+            limits[("RevisionDecision", "adopted_recommendations")] = adoptable
             context = revision_context(
                 scenario, world, track, allowed, state.get("decisions", []), rt.max_rounds,
                 strip_result[1] if strip_result else None, bounds,
-                peer=target, comparison=comparison_result,
+                peer=target, comparison=comparison_result, screened_recommendations=screened,
             )
             context["advocate_review_is_for_current_candidate"] = track.advocate_round == track.round and track.review is not None
             try:
@@ -643,9 +656,9 @@ def build_graph(rt: Runtime):
                             track.round, track=track.key, details={"changes": changes, "removed_participations": impact})
             )
         elif action == "revise_itinerary":
-            events.append(_route_itinerary_revision(scenario, track, choice, recommendations, decision_fields))
+            events.append(_route_itinerary_revision(scenario, track, choice, recommendations, decision_fields, screened))
         elif action == "revise_logistics":
-            events.append(_route_logistics_revision(scenario, track, choice, recommendations, decision_fields, bounds))
+            events.append(_route_logistics_revision(scenario, track, choice, recommendations, decision_fields, bounds, screened))
         events.insert(0, log_event("decision", f"Decision: {action} ({decided_by})", decided_round, track=track.key,
                                    details=decision_fields))
         return {
@@ -654,12 +667,22 @@ def build_graph(rt: Runtime):
             "events": events,
         }
 
-    def _adopted(recommendations: list[Any], indexes: list[int]) -> list[dict[str, Any]]:
-        valid = [index for index in dict.fromkeys(indexes) if 0 <= index < len(recommendations)]
+    def _adopted(
+        recommendations: list[Any], indexes: list[int], screened: list[dict[str, Any]], target: str,
+        fields: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        allowed = set(adoptable_indexes(screened))
+        owners = {entry["index"]: entry["owner"] for entry in screened}
+        chosen = [index for index in dict.fromkeys(indexes) if index in allowed]
+        valid = [index for index in chosen if owners[index] == target]
+        if len(valid) < len(chosen):
+            fields["adopted_recommendations_not_routed"] = [
+                {"index": index, "owner": owners[index]} for index in chosen if index not in valid
+            ]
         return [
             {
                 "code": "ADVOCATE_RECOMMENDATION",
-                "owner": "itinerary",
+                "owner": target,
                 "message": recommendations[index].issue,
                 "suggestion": recommendations[index].suggestion,
                 "evidence": recommendations[index].evidence,
@@ -743,7 +766,7 @@ def build_graph(rt: Runtime):
 
     def _route_itinerary_revision(
         scenario: dict[str, Any], track: Track, choice: RevisionDecision,
-        recommendations: list[Any], fields: dict[str, Any],
+        recommendations: list[Any], fields: dict[str, Any], screened: list[dict[str, Any]],
     ) -> dict[str, Any]:
         all_dates = trip_dates(scenario)
         report = track.plan_report
@@ -777,7 +800,7 @@ def build_graph(rt: Runtime):
         )
         feedback = (
             _feedback(scenario, track)
-            + _adopted(recommendations, choice.adopted_recommendations)
+            + _adopted(recommendations, choice.adopted_recommendations, screened, "itinerary", fields)
             + participation_feedback(world, scenario, track)
             + _relief_feedback(scenario, track)
         )
@@ -803,6 +826,7 @@ def build_graph(rt: Runtime):
     def _route_logistics_revision(
         scenario: dict[str, Any], track: Track, choice: RevisionDecision,
         recommendations: list[Any], fields: dict[str, Any], bounds: dict[str, Any],
+        screened: list[dict[str, Any]],
     ) -> dict[str, Any]:
         source = track.plan_report or track.logistics_report
         violations = blocking(source.violations) if source is not None else []
@@ -825,7 +849,7 @@ def build_graph(rt: Runtime):
         )
         feedback = (
             _feedback(scenario, track)
-            + _adopted(recommendations, choice.adopted_recommendations)
+            + _adopted(recommendations, choice.adopted_recommendations, screened, "logistics", fields)
             + _cohesion_feedback(scenario, track)
         )
         comparison = logistics_cost_comparison(track, bounds)
