@@ -1,0 +1,92 @@
+{
+  "scenario_id": "s2",
+  "verdict": "feasible",
+  "method": "Exhaustive search of transport, hotels, room splits and per-night assignments with zero activities. Activities are optional and non-negative, so this decides whether any valid plan exists.",
+  "destinations": {
+    "ETH": {
+      "destination": "ETH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": true,
+      "min_logistics_total_ils": 6240,
+      "min_personal_logistics_ils": {
+        "ran": 1000
+      },
+      "cheapest_valid_package_total_ils": 6240,
+      "blockers": []
+    },
+    "ATH": {
+      "destination": "ATH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": false,
+      "min_logistics_total_ils": null,
+      "min_personal_logistics_ils": {},
+      "cheapest_valid_package_total_ils": null,
+      "blockers": [
+        {
+          "code": "PASSPORT_INVALID",
+          "traveler_ids": [
+            "yael"
+          ],
+          "facts": {
+            "rule": "schengen",
+            "passport_expires": "2027-05-20",
+            "required_valid_through": "2027-06-15",
+            "trip_end": "2027-03-15"
+          }
+        }
+      ]
+    },
+    "LON": {
+      "destination": "LON",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": false,
+      "min_logistics_total_ils": 21305,
+      "min_personal_logistics_ils": {
+        "ran": 4165
+      },
+      "cheapest_valid_package_total_ils": null,
+      "blockers": [
+        {
+          "code": "GROUP_BUDGET",
+          "traveler_ids": [],
+          "facts": {
+            "min_logistics_total_ils": 21305,
+            "group_budget_ils": 17500
+          }
+        },
+        {
+          "code": "PERSONAL_BUDGET",
+          "traveler_ids": [
+            "ran"
+          ],
+          "facts": {
+            "min_personal_logistics_ils": 4165,
+            "personal_budget_ils": 3200
+          }
+        }
+      ]
+    }
+  },
+  "relaxed_options": []
+}

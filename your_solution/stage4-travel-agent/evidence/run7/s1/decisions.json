@@ -1,0 +1,71 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with sufficient budgets left for activities and clear options for all travelers, so both are retained to give the specialists full flexibility."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Dana missed activity A-ETH-03 on March 9 due to step restrictions, so we must revise the itinerary for that date.",
+    "dates": [
+      "2027-03-09"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The current plan has no blocking violations, but repeating activity A-ETH-01 three times leaves room to better satisfy traveler wishes for nature and nightlife.",
+    "dates": [
+      "2027-03-09",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-11"
+    ],
+    "feedback_items": 2
+  }
+]

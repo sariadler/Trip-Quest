@@ -423,8 +423,8 @@ def build_graph(rt: Runtime):
                     current_profile, best_profile = _profile(scenario, track, candidate), _profile(scenario, track, best)
                     result = evaluation.compare(current_profile, best_profile)
                     verdict = result["verdict"]
-                    keep_new = verdict in ("better", "equal") or (
-                        verdict == "tradeoff" and current_profile["priority_key"] <= best_profile["priority_key"]
+                    keep_new = verdict == "better" or (
+                        verdict in ("tradeoff", "equal") and current_profile["priority_key"] <= best_profile["priority_key"]
                     )
                     if verdict == "tradeoff":
                         track.tradeoff_peer = best if keep_new else candidate

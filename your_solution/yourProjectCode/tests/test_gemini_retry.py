@@ -66,6 +66,20 @@ def test_retry_after_header_is_preferred_over_backoff():
     assert backoff_delay_seconds(2, rng=lambda: 0.5) == 2.5
 
 
+def test_rate_limit_delay_in_the_error_body_is_honoured_up_to_a_bound():
+    from trip_quest.gemini_client import MAX_RETRY_AFTER_SECONDS, retry_after_seconds
+
+    body = {"error": {"code": 429, "message": "Quota exceeded for metric ... See https://ai.google.dev/rate-limits.\nPlease retry in 33.812141124s.",
+                      "status": "RESOURCE_EXHAUSTED",
+                      "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "33s"}]}}
+    error = genai_errors.ClientError(429, body)
+    assert is_retryable_gemini_error(error)
+    assert retry_after_seconds(error) in (33.0, 33.812141124)
+    assert backoff_delay_seconds(1, retry_after=33.0) == 33.0
+    assert backoff_delay_seconds(1, retry_after=600.0) == MAX_RETRY_AFTER_SECONDS
+    assert retry_after_seconds(genai_errors.ServerError(503, {"error": {"status": "UNAVAILABLE"}})) is None
+
+
 def test_transient_503_is_retried_then_succeeds():
     sleeps: list[float] = []
     calls = {"count": 0}

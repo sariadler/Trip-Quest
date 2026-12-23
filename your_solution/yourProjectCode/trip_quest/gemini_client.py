@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -46,7 +47,10 @@ RETRYABLE_STATUS_CODES = {408, 429, 500, 502, 503, 504, 529}
 PERMANENT_STATUS_CODES = {400, 401, 403, 404, 422}
 INITIAL_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 20.0
+MAX_RETRY_AFTER_SECONDS = 60.0
 BACKOFF_JITTER_SECONDS = 1.0
+# A 429 states its wait only in the error body ("retryDelay": "33s" / "Please retry in 33.8s").
+RETRY_DELAY_IN_BODY = re.compile(r"retryDelay['\"]?\s*:\s*['\"](\d+(?:\.\d+)?)s|retry in (\d+(?:\.\d+)?)s", re.IGNORECASE)
 QUOTA_EXHAUSTED_MARKERS = (
     "exceeded your current quota",
     "quota exceeded",
@@ -147,6 +151,14 @@ def error_status_code(exc: BaseException) -> int | None:
 
 
 def retry_after_seconds(exc: BaseException) -> float | None:
+    header = _retry_after_header(exc)
+    if header is not None:
+        return header
+    match = RETRY_DELAY_IN_BODY.search(str(exc))
+    return float(match.group(1) or match.group(2)) if match else None
+
+
+def _retry_after_header(exc: BaseException) -> float | None:
     response = getattr(exc, "response", None)
     headers = getattr(response, "headers", None)
     if not headers:
@@ -209,7 +221,7 @@ def backoff_delay_seconds(
     """Return the wait before the next attempt. retry_index starts at 1."""
 
     if retry_after is not None:
-        return min(MAX_BACKOFF_SECONDS, retry_after)
+        return min(MAX_RETRY_AFTER_SECONDS, retry_after)
     random_fn = rng or random.random
     base = min(MAX_BACKOFF_SECONDS, INITIAL_BACKOFF_SECONDS * (2 ** (retry_index - 1)))
     jitter = random_fn() * BACKOFF_JITTER_SECONDS

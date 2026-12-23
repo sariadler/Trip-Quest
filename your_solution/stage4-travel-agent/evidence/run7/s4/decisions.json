@@ -1,0 +1,62 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected three alternative options corresponding to different minimal relaxations that enable valid packages for the group."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Revising the itinerary on 2027-03-10 allows us to fulfill Itai's nightlife wish and address Dana's missed activity due to step constraints.",
+    "dates": [
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current verified candidate satisfies all hard constraints, has no blocking violations, and fully covers all group members across the trip dates."
+  }
+]
