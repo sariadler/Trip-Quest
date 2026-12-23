@@ -1,0 +1,72 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations within budget, so the agents must consider both while respecting all traveler constraints and wishes."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 0,
+        "owner": "logistics",
+        "referenced_ids": [
+          "H-LON-3",
+          "H-LON-2"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "HOTEL_CANNOT_HOST_WHOLE_GROUP",
+            "id": "H-LON-2",
+            "blocked_for": {
+              "dana": "steps 18 > max_steps 10"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "noa",
+          "kind": "preference",
+          "issue": "Noa's preference for quiet lodging is not met by H-LON-3.",
+          "suggestion": "Consider moving to H-LON-2 which is quiet.",
+          "evidence": "H-LON-2.quiet is true."
+        }
+      }
+    ],
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current candidate passes all engine validations and hard constraints while keeping the group together, making approval the correct choice since Noa's quiet wish cannot be met without violating Dana's step limit."
+  },
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": [
+        "WISH_QUIET_UNMET"
+      ]
+    },
+    "decided_by": "python_rule"
+  }
+]

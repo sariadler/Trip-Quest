@@ -1,0 +1,308 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected valid alternative packages across different destinations and relaxation types that keep everyone traveling while addressing the core blockers."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Switching to H-ETH-1 fulfills Noa's unmet quiet lodging preference while maintaining group cohesion.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 0,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-ETH-03"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-03",
+            "blocked_for": {
+              "dana": "steps 40 > max_steps 10"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "dana",
+          "kind": "compromise",
+          "issue": "Dana missed the cultural activity on 2027-03-09 due to step limits.",
+          "suggestion": "Consider substituting or adding an accessible low-step culture activity if Dana wishes to match group participation.",
+          "evidence": "Missed shared item on 2027-03-09 for activity A-ETH-03 requiring 40 steps."
+        }
+      }
+    ],
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current plan passes all validation engine checks with no blocking violations, respects all travelers' hard constraints and personal budgets, and satisfies Noa's quiet lodging wish."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reports a group budget violation of 2235 ILS, requiring itinerary revisions to reduce paid activities.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current verified candidate passes all hard constraints and budget limits successfully, with only minor unmet preferences that do not block approval."
+  },
+  {
+    "track": "LON:budget",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Ran has a personal budget overrun of 170 ILS due to paid activities on March 7 and March 10, which can be resolved by replacing them with cheaper or free alternatives.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "LON:budget",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "strip_flagged_items",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 0,
+        "owner": "logistics",
+        "referenced_ids": [
+          "H-LON-2"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "HOTEL_CANNOT_HOST_WHOLE_GROUP",
+            "id": "H-LON-2",
+            "blocked_for": {
+              "dana": "steps 18 > max_steps 10"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "noa",
+          "kind": "preference",
+          "issue": "Noa asked for quiet lodging.",
+          "suggestion": "Consider moving to H-LON-2 which is quiet.",
+          "evidence": "H-LON-2.quiet is true."
+        }
+      },
+      {
+        "index": 1,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-LON-08"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-LON-08",
+            "blocked_for": {
+              "dana": "steps 14 > max_steps 10"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "dana",
+          "kind": "compromise",
+          "issue": "Dana joined A-LON-08 which has 14 steps, exceeding her limit of 10.",
+          "suggestion": "Replace activity A-LON-08 with a lower step activity.",
+          "evidence": "dana max_steps=10, A-LON-08 steps=14."
+        }
+      }
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reported a blocking ACTIVITY_STEPS violation for Dana on activity A-LON-08, which must be corrected by the Itinerary Agent.",
+    "dates": [
+      "2027-03-07"
+    ],
+    "preserve_dates": [
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "LON:budget",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": true,
+      "comparison_with_verified_candidate": {
+        "verdict": "tradeoff",
+        "better_on": [
+          "personal_overrun_ils",
+          "unmet_wishes",
+          "group_overrun_ils"
+        ],
+        "worse_on": [
+          "min_activities_per_traveler",
+          "total_participations",
+          "min_distinct_activities_per_traveler"
+        ],
+        "total_cost_ils": {
+          "current": 22850,
+          "other": 23830
+        }
+      }
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current candidate passes all hard checks and maintains group cohesion in a shared hotel, and with zero rounds remaining, approval is the appropriate final action."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "ETH:abroad_only": [
+        "PARTICIPATION_DANA",
+        "RELAXED_ABROAD_ONLY"
+      ],
+      "ATH:passport": [
+        "WISH_QUIET_UNMET",
+        "WISH_NIGHTLIFE_UNMET",
+        "PARTICIPATION_DANA",
+        "RELAXED_PASSPORT"
+      ],
+      "LON:budget": [
+        "WISH_QUIET_UNMET",
+        "PARTICIPATION_DANA",
+        "RELAXED_BUDGET"
+      ]
+    },
+    "decided_by": "gemini",
+    "question_rejections": []
+  }
+]

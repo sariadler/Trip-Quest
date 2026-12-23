@@ -39,7 +39,7 @@ def _isolation_samples() -> list[dict[str, str]]:
         _capped_at_current_cost,
         _empty_itinerary,
         _s2_logistics,
-        _submitted_london,
+        _historical_run5_london,
     )
     from trip_quest.engine import validate_logistics
     from trip_quest.orchestrator.evaluation import accommodation_review
@@ -61,7 +61,7 @@ def _isolation_samples() -> list[dict[str, str]]:
     necessary = {**wish, "classification": "necessary", "best_alternative": None}
     samples += _entry_samples("ALONE_NECESSARY", hebrew.isolation_tradeoff(necessary, tight, report))
 
-    s4, london, london_itinerary, london_report, relax = _submitted_london()
+    s4, london, london_itinerary, london_report, relax = _historical_run5_london()
     (costlier,) = accommodation_review(WORLD, s4, london, london_itinerary, london_report, relax)["alone_in_hotel"]
     samples += _entry_samples("ALONE_COSTLIER", hebrew.isolation_tradeoff(costlier, s4, london_report))
     overrun = copy.deepcopy(costlier)
@@ -71,7 +71,7 @@ def _isolation_samples() -> list[dict[str, str]]:
 
 
 def _shared_samples() -> list[dict[str, str]]:
-    from test_candidate_evaluation import _s2_logistics, _submitted_london
+    from test_candidate_evaluation import _s2_logistics, _historical_run5_london
     from test_shared_accommodation import ALL_IN_ETH_2, SPLIT_NOA_DANA_QUIET, _scenario
     from trip_quest.orchestrator.evaluation import shared_hotel_review
 
@@ -99,7 +99,7 @@ def _shared_samples() -> list[dict[str, str]]:
     wish = hebrew.wish_tradeoff(_violation("WISH_QUIET_UNMET", "noa"), s2, WORLD, together, {}, shared_review=free)
     samples += _entry_samples("QUIET_SHARED_FREE", wish)
 
-    s4, london, *_rest, relax = _submitted_london()
+    s4, london, *_rest, relax = _historical_run5_london()
     data = london.model_dump()
     cheapest = shared_hotel_review(WORLD, s4, london, relax)
     data["lodging"] = next(h for h in cheapest["hotels"] if h["hotel_id"] == cheapest["cheapest_hotel_id"])["lodging"]

@@ -30,25 +30,6 @@ SCENARIO = load_scenario(SID)
 PLAN = json.loads((OUTPUTS / f"trip_plan_{SID}.json").read_text(encoding="utf-8"))
 ALTERNATIVES = PLAN["alternatives"]
 EVIDENCE = REPO_ROOT / "your_solution" / "stage4-travel-agent" / "evidence"
-# The one known limitation of the submitted s4 plan (run5, written before the final-assembly guard
-# `_require_budget_disclosure` existed): its London alternative states the group cost and limit, but not the
-# group excess, and it does not state Ran's personal overrun. This is documented in
-# stage4-travel-agent/travel-agent.md. The exemption below matches exactly this and nothing else.
-KNOWN_RUN5_GAP = {
-    "run": "run5",
-    "destination": "LON",
-    "group_excess": 9060,
-    "personal_excess": {"ran": 440},
-    "problems": {"group:excess not stated", "personal:ran not stated"},
-}
-
-
-def _recorded_run_ids() -> set[str]:
-    return {
-        run.parent.parent.name
-        for run in EVIDENCE.glob(f"run*/{SID}/trip_plan_{SID}.json")
-        if json.loads(run.read_text(encoding="utf-8")) == PLAN
-    }
 
 
 def _proposals(alternative: dict) -> tuple[LogisticsProposal, ItineraryProposal]:
@@ -140,20 +121,16 @@ def test_alternative_budget_matches_the_engine_and_every_overrun_is_stated(index
     assert alternative["budget"]["total"] == budget.total
     assert alternative["budget"]["by_category"] == budget.by_category.model_dump()
 
-    problems = _overrun_problems(alternative, report)
-    if not problems:
-        return
-    # The only permitted exception is the documented run5 limitation, matched exactly: the same recorded run,
-    # the same alternative, the same verified excess amounts and exactly the same missing statements.
-    # Any other problem, in any other run or alternative, fails normally.
+    assert _overrun_problems(alternative, report) == set(), "verified budget overrun not stated"
+
+
+def test_the_disclosure_check_still_detects_the_historical_run5_london_gap():
+    """run5 (submitted s4 until run18) left Ran's 440 ₪ overrun and the group excess unstated."""
+
+    run5 = json.loads((EVIDENCE / "run5" / SID / f"trip_plan_{SID}.json").read_text(encoding="utf-8"))
+    london = next(item for item in run5["alternatives"] if item["destination"] == "LON")
+    logistics, itinerary = _proposals(london)
+    report = validate_plan(SCENARIO, logistics, itinerary, world=WORLD, relax=set(london["relaxes"]))
     overruns = verified_budget_overruns(report, SCENARIO)
-    is_known_gap = (
-        _recorded_run_ids() == {KNOWN_RUN5_GAP["run"]}
-        and alternative["destination"] == KNOWN_RUN5_GAP["destination"]
-        and overruns["group"]["excess"] == KNOWN_RUN5_GAP["group_excess"]
-        and {row["traveler_id"]: row["excess"] for row in overruns["personal"]} == KNOWN_RUN5_GAP["personal_excess"]
-        and problems == KNOWN_RUN5_GAP["problems"]
-    )
-    if is_known_gap:
-        pytest.xfail(f"documented run5 limitation (travel-agent.md): {sorted(problems)}")
-    pytest.fail(f"verified budget overrun not stated: {sorted(problems)}")
+    assert {row["traveler_id"]: row["excess"] for row in overruns["personal"]} == {"ran": 440}
+    assert _overrun_problems(london, report) == {"group:excess not stated", "personal:ran not stated"}

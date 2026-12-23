@@ -10,14 +10,14 @@
     "step": 2,
     "agent": "logistics",
     "action": "propose",
-    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (1 זוגיים, 0 יחידים); H-ETH-3 (1 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-3 (2 זוגיים, 1 יחידים); DOC-UK-ETA; 5 מטיילים",
     "round": 1
   },
   {
     "step": 3,
     "agent": "itinerary",
     "action": "propose",
-    "summary": "8 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-04, A-ETH-06, A-ETH-08, A-ETH-10",
+    "summary": "7 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-05, A-LON-07, A-LON-09 ועוד",
     "round": 1
   },
   {
@@ -31,7 +31,7 @@
     "step": 5,
     "agent": "travel_agent",
     "action": "approve",
-    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 12220 ₪",
+    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 25180 ₪",
     "round": 1
   }
 ]

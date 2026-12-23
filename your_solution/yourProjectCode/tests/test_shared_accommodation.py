@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 
 from orchestrator_mocks import ScriptedClient, decision, greedy_itinerary, review
-from test_candidate_evaluation import EVERYONE, S2, _empty_itinerary, _profile, _s2_logistics, _submitted_london
+from test_candidate_evaluation import EVERYONE, S2, _empty_itinerary, _profile, _s2_logistics, _historical_run5_london
 from test_orchestrator import PRICEY_S2_LOGISTICS, WORLD, assert_official, happy_script, witness
 from trip_quest.contracts import LogisticsProposal
 from trip_quest.data_access import load_scenario
@@ -161,7 +161,7 @@ def test_personal_caps_stay_protected_even_when_the_group_budget_is_relaxed():
         if entry["feasible"]:
             assert entry["logistics_per_traveler_ils"]["ran"] <= 1900
 
-    scenario, london, _, _, relax = _submitted_london()
+    scenario, london, _, _, relax = _historical_run5_london()
     review_ = evaluation.shared_hotel_review(WORLD, scenario, london, relax)
     assert "PERSONAL_CAP" in _blocking_codes(_hotel(review_, "H-LON-1"))
     assert "STEPS" in _blocking_codes(_hotel(review_, "H-LON-2"))

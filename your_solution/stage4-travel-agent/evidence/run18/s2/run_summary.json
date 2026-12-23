@@ -1,0 +1,44 @@
+{
+  "scenario_id": "s2",
+  "outcome": "technical_failure",
+  "outcome_reason": "logistics: Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "generations_used": 6,
+  "provider_usage": {
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "logical_generations": 6,
+    "attempts": 12,
+    "infrastructure_retries": 6,
+    "technical_failures": 1,
+    "contract_failures": 0,
+    "tokens": {
+      "prompt_token_count": 55280,
+      "candidates_token_count": 2726,
+      "total_token_count": 58006
+    },
+    "elapsed_ms": 117270
+  },
+  "tracks": [
+    {
+      "key": "main",
+      "relax": [],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "active",
+      "final_round": 2,
+      "approved_round": null,
+      "approved_total_ils": null,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": {
+    "agent": "logistics",
+    "message": "Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+  }
+}

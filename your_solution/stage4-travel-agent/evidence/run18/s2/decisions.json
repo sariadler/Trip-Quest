@@ -1,0 +1,41 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "Eilat is the only valid destination meeting passport, group budget, and personal budget constraints for all five travelers."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Noa's quiet lodging wish is currently unmet at H-ETH-2, and a feasible quiet alternative H-ETH-1 exists that accommodates the whole group within the budget.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  }
+]

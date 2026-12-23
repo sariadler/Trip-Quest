@@ -1,5 +1,5 @@
 /**
- * English translations of the recorded Hebrew texts in the saved scenario 4 result.
+ * English translations of the recorded Hebrew texts in the saved scenario 4 results (run5, and run18 as submitted).
  * Keys are the exact original strings, so a text that changes is shown in its original language
  * instead of being matched with a wrong translation. Generated once from the saved output; do not edit by hand.
  */
@@ -22,4 +22,5 @@ export const RECORDED_EN: Record<string, string> = {
   "החלופה עולה 26060 ₪, מעל תקציב הקבוצה של 17000 ₪": "The alternative costs ₪26,060, above the group budget of ₪17,000",
   "החלופה דורשת אישור לחריגה מהתקציב": "The alternative needs approval to go over the budget",
   "החבילה הזולה ביותר ב-לונדון (LON) שעומדת בכל שאר האילוצים, בלי אף פעילות, עולה 21305 ₪, כבר מעל התקציב": "The cheapest package in London that meets every other constraint, with no activities, costs ₪21,305, already over budget",
+  "נועה, באיזו חלופה לבחור: באילת המחייבת יעד בארץ במקום בחו\"ל, באתונה המחייבת התעלמות מכלל תוקף הדרכון, או בלונדון המחייבת חריגה מהתקציב?": "Noa, which alternative should we choose: Eilat, which means a domestic destination instead of a trip abroad; Athens, which means setting aside the passport validity rule; or London, which means going over the budget?",
 };

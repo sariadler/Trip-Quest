@@ -1,0 +1,156 @@
+[
+  {
+    "seq": 1,
+    "agent": "travel_agent",
+    "purpose": "planning_brief",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 12258,
+    "ok": true,
+    "elapsed_ms": 7942,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 3433,
+      "candidates_token_count": 215,
+      "total_token_count": 3648
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destinations_to_consider\": [\n    \"ETH\",\n    \"LON\"\n  ],\n  \"priorities\": [\n    \"Team cohesion\",\n    \"Step limits for Dana\",\n    \"Vegetarian options for Itai\",\n    \"Nature for Noa\",\n    \"Nightlife for Itai\",\n    \"Budget control\"\n  ],\n  \"logistics_guidance\": \"Book a verified shared hotel for the entire group, ensuring step-limit compliance for Dana and keeping logistics costs low to leave ample budget for activities.\",\n  \"itinerary_guidance\": \"Include shared group experiences every day, respect Dana's step limit, schedule nature activities for Noa and nightlife for Itai, provide vegetarian meal options for Itai, and use cheap or free options where needed while staying within the group and personal budgets.\",\n  \"rationale\": \"Both ETH and LON are valid destinations within budget, so the agents must consider both while respecting all traveler constraints and wishes.\"\n}"
+  },
+  {
+    "seq": 2,
+    "agent": "logistics",
+    "purpose": "propose",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 39104,
+    "ok": true,
+    "elapsed_ms": 9197,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 12135,
+      "candidates_token_count": 588,
+      "total_token_count": 12723
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destination\": \"LON\",\n  \"traveler_ids\": [\n    \"noa\",\n    \"dana\",\n    \"itai\",\n    \"ran\",\n    \"yael\"\n  ],\n  \"transport\": [\n    {\n      \"transport_id\": \"T-LON-F2\",\n      \"date\": \"2027-03-21\",\n      \"traveler_ids\": [\n        \"noa\",\n        \"dana\",\n        \"itai\",\n        \"ran\",\n        \"yael\"\n      ]\n    },\n    {\n      \"transport_id\": \"T-LON-R2\",\n      \"date\": \"2027-03-25\",\n      \"traveler_ids\": [\n        \"noa\",\n        \"dana\",\n        \"itai\",\n        \"ran\",\n        \"yael\"\n      ]\n    }\n  ],\n  \"lodging\": [\n    {\n      \"hotel_id\": \"H-LON-3\",\n      \"check_in\": \"2027-03-21\",\n      \"check_out\": \"2027-03-25\",\n      \"rooms\": [\n        {\n          \"room_type\": \"double\",\n          \"traveler_ids\": [\n            \"itai\",\n            \"ran\"\n          ]\n        },\n        {\n          \"room_type\": \"double\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\"\n          ]\n        },\n        {\n          \"room_type\": \"single\",\n          \"traveler_ids\": [\n            \"yael\"\n          ]\n        }\n      ]\n    }\n  ],\n  \"documents\": [\n    {\n      \"doc_id\": \"DOC-UK-ETA\",\n      \"traveler_ids\": [\n        \"noa\",\n        \"dana\",\n        \"itai\",\n        \"ran\",\n        \"yael\"\n      ]\n    }\n  ],\n  \"rejected_alternatives\": [\n    {\n      \"destination\": \"ETH\",\n      \"reason\": \"London was chosen to satisfy the group's broader preferences for international travel, nightlife, and culture, and a verified shared hotel option is available for London as well.\"\n    }\n  ],\n  \"open_risks\": [],\n  \"notes\": \"The entire group stays together at H-LON-3, which is a verified feasible shared hotel that respects Dana's step limit and stays well within the group budget.\"\n}"
+  },
+  {
+    "seq": 3,
+    "agent": "itinerary",
+    "purpose": "propose",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 48329,
+    "ok": true,
+    "elapsed_ms": 2388,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 17414,
+      "candidates_token_count": 848,
+      "total_token_count": 18262
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destination\": \"LON\",\n  \"days\": [\n    {\n      \"date\": \"2027-03-21\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-LON-05\",\n          \"start\": \"19:00\",\n          \"end\": \"20:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-22\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-LON-01\",\n          \"start\": \"10:00\",\n          \"end\": \"13:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-LON-04\",\n          \"start\": \"14:00\",\n          \"end\": \"17:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-23\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-LON-02\",\n          \"start\": \"10:00\",\n          \"end\": \"13:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-LON-10\",\n          \"start\": \"14:00\",\n          \"end\": \"17:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-24\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-LON-09\",\n          \"start\": \"11:00\",\n          \"end\": \"13:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-LON-07\",\n          \"start\": \"19:30\",\n          \"end\": \"22:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-25\",\n      \"items\": []\n    }\n  ],\n  \"participation_notes\": [\n    \"Ran personal budget total spent is 2100ILS equivalent through shared options or kept under personal limit by selecting free and low cost activities.\",\n    \"Total group spending is well within the remaining group budget of 8695ILS, utilizing free activities where possible to maintain a safety margin.\"\n  ]\n}"
+  },
+  {
+    "seq": 4,
+    "agent": "traveler_advocate",
+    "purpose": "review",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 47461,
+    "ok": true,
+    "elapsed_ms": 34289,
+    "attempts": 3,
+    "infrastructure_retries": 2,
+    "usage": {
+      "prompt_token_count": 17217,
+      "candidates_token_count": 638,
+      "total_token_count": 17855
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": false,
+        "retryable": true,
+        "status_code": 503,
+        "sleep_seconds": 5.18033477009314
+      },
+      {
+        "attempt": 2,
+        "ok": false,
+        "retryable": true,
+        "status_code": 503,
+        "sleep_seconds": 15.21495554996521
+      },
+      {
+        "attempt": 3,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"findings\": [\n    {\n      \"traveler_id\": \"noa\",\n      \"kind\": \"preference\",\n      \"summary\": \"Noa's quiet lodging wish is unmet at H-LON-3.\",\n      \"evidence\": \"H-LON-3.quiet is false and validation report lists WISH_QUIET_UNMET.\",\n      \"hotel_id\": \"H-LON-3\"\n    },\n    {\n      \"traveler_id\": \"dana\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Dana's step limit is respected by the lodging and itinerary.\",\n      \"evidence\": \"H-LON-3 steps count is 6, which is within Dana's max_steps of 10.\",\n      \"hotel_id\": \"H-LON-3\"\n    },\n    {\n      \"traveler_id\": \"itai\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Itai's vegetarian dietary requirement is satisfied.\",\n      \"evidence\": \"Activity A-LON-05 is vegetarian_ok.\",\n      \"activity_ids\": [\n        \"A-LON-05\"\n      ]\n    },\n    {\n      \"traveler_id\": \"ran\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Ran's personal budget cap is respected.\",\n      \"evidence\": \"Ran's total cost of 4940 ILS is within the personal budget cap of 6000 ILS.\"\n    },\n    {\n      \"traveler_id\": \"yael\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Yael's passport validity complies with destination rules for London.\",\n      \"evidence\": \"London requires passport valid through stay, and Yael's passport expires on 2027-05-20, covering the trip dates.\"\n    }\n  ],\n  \"recommendations\": [\n    {\n      \"traveler_id\": \"noa\",\n      \"kind\": \"preference\",\n      \"issue\": \"Noa's preference for quiet lodging is not met by H-LON-3.\",\n      \"suggestion\": \"Consider moving to H-LON-2 which is quiet.\",\n      \"evidence\": \"H-LON-2.quiet is true.\",\n      \"binding\": false\n    }\n  ],\n  \"tradeoffs\": [\n    {\n      \"traveler_id\": \"noa\",\n      \"issue\": \"Quiet lodging preference unmet.\",\n      \"decision\": \"Stay at H-LON-3 to accommodate group budget and other logistics.\",\n      \"reason\": \"H-LON-3 offers double rooms for the whole group within budget constraints despite lacking quietness.\"\n    }\n  ],\n  \"veto\": null\n}"
+  },
+  {
+    "seq": 5,
+    "agent": "travel_agent",
+    "purpose": "revision_decision",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 31817,
+    "ok": true,
+    "elapsed_ms": 1081,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 11729,
+      "candidates_token_count": 57,
+      "total_token_count": 11786
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"action\": \"approve\",\n  \"rationale\": \"The current candidate passes all engine validations and hard constraints while keeping the group together, making approval the correct choice since Noa's quiet wish cannot be met without violating Dana's step limit.\"\n}"
+  }
+]

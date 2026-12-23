@@ -1,7 +1,7 @@
 {
   "scenario_id": "s3",
   "status": "feasible",
-  "destination": "ETH",
+  "destination": "LON",
   "traveler_ids": [
     "noa",
     "dana",
@@ -11,7 +11,7 @@
   ],
   "transport": [
     {
-      "transport_id": "T-ETH-B1",
+      "transport_id": "T-LON-F2",
       "date": "2027-03-21",
       "traveler_ids": [
         "noa",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "transport_id": "T-ETH-B2",
+      "transport_id": "T-LON-R2",
       "date": "2027-03-25",
       "traveler_ids": [
         "noa",
@@ -35,34 +35,27 @@
   ],
   "lodging": [
     {
-      "hotel_id": "H-ETH-1",
+      "hotel_id": "H-LON-3",
       "check_in": "2027-03-21",
       "check_out": "2027-03-25",
       "rooms": [
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "itai",
+            "ran"
+          ]
+        },
         {
           "room_type": "double",
           "traveler_ids": [
             "noa",
             "dana"
           ]
-        }
-      ]
-    },
-    {
-      "hotel_id": "H-ETH-3",
-      "check_in": "2027-03-21",
-      "check_out": "2027-03-25",
-      "rooms": [
+        },
         {
           "room_type": "single",
           "traveler_ids": [
-            "itai"
-          ]
-        },
-        {
-          "room_type": "double",
-          "traveler_ids": [
-            "ran",
             "yael"
           ]
         }
@@ -74,19 +67,7 @@
       "date": "2027-03-21",
       "items": [
         {
-          "activity_id": "A-ETH-01",
-          "start": "13:30",
-          "end": "16:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-06",
+          "activity_id": "A-LON-05",
           "start": "19:00",
           "end": "20:30",
           "traveler_ids": [
@@ -103,9 +84,9 @@
       "date": "2027-03-22",
       "items": [
         {
-          "activity_id": "A-ETH-02",
-          "start": "09:00",
-          "end": "14:00",
+          "activity_id": "A-LON-01",
+          "start": "10:00",
+          "end": "13:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -115,8 +96,8 @@
           ]
         },
         {
-          "activity_id": "A-ETH-08",
-          "start": "15:00",
+          "activity_id": "A-LON-04",
+          "start": "14:00",
           "end": "17:00",
           "traveler_ids": [
             "noa",
@@ -132,7 +113,7 @@
       "date": "2027-03-23",
       "items": [
         {
-          "activity_id": "A-ETH-01",
+          "activity_id": "A-LON-02",
           "start": "10:00",
           "end": "13:00",
           "traveler_ids": [
@@ -144,9 +125,9 @@
           ]
         },
         {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
+          "activity_id": "A-LON-10",
+          "start": "14:00",
+          "end": "17:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -161,9 +142,9 @@
       "date": "2027-03-24",
       "items": [
         {
-          "activity_id": "A-ETH-06",
-          "start": "13:00",
-          "end": "14:30",
+          "activity_id": "A-LON-09",
+          "start": "11:00",
+          "end": "13:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -173,9 +154,9 @@
           ]
         },
         {
-          "activity_id": "A-ETH-10",
-          "start": "21:00",
-          "end": "23:30",
+          "activity_id": "A-LON-07",
+          "start": "19:30",
+          "end": "22:30",
           "traveler_ids": [
             "noa",
             "dana",
@@ -191,16 +172,34 @@
       "items": []
     }
   ],
-  "documents": [],
-  "tradeoffs": [],
+  "documents": [
+    {
+      "doc_id": "DOC-UK-ETA",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "traveler_id": "noa",
+      "issue": "נועה ביקש/ה שקט, והמלון (H-LON-3) לא מסומן כשקט",
+      "decision": "נועה לן/ה ב-H-LON-3",
+      "reason": "המלון השקט H-LON-2 עולה 600 ₪ ללילה בחדר יחיד ו-750 ₪ ללילה בחדר זוגי, והוא לא נבחר בחבילה המאומתת; הקבוצה לנה יחד ב-H-LON-3, ולינה משותפת במלון השקט H-LON-2 אינה אפשרית: 18 מדרגות, יותר מהמקסימום של דנה (10)"
+    }
+  ],
   "budget": {
-    "total": 12220,
+    "total": 25180,
     "by_category": {
-      "transport": 1200,
-      "lodging": 6120,
-      "activities": 4900,
-      "documents": 0,
-      "local_transport": 0
+      "transport": 13500,
+      "lodging": 5680,
+      "activities": 3875,
+      "documents": 375,
+      "local_transport": 1750
     }
   }
 }

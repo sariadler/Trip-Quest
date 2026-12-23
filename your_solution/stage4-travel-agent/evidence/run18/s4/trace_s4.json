@@ -1,0 +1,191 @@
+[
+  {
+    "step": 1,
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "אין תוכנית שעומדת בכל האילוצים (חיפוש ממצה במנוע): אילת (ETH) היא יעד בארץ, וההנהלה דורשת יעד בחו\"ל; אתונה (ATH): הדרכון של יעל בתוקף עד 2027-05-20, ובאזור שנגן הוא צריך להיות בתוקף לפחות עד 2027-06-11 (3 חודשים אחרי היציאה ב-2027-03-11); לונדון (LON): החבילה הזולה ביותר שעומדת בכל שאר האילוצים (תחבורה, לינה, מסמכים ותחבורה מקומית, בלי אף פעילות) עולה 21305 ₪, מעל תקציב הקבוצה של 17000 ₪. בודק 3 חלופות: ETH:abroad_only, ATH:passport, LON:budget",
+    "round": 1
+  },
+  {
+    "step": 2,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-2 (2 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 3,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "8 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-03, A-ETH-04, A-ETH-06, A-ETH-08 ועוד",
+    "round": 1
+  },
+  {
+    "step": 4,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 1
+  },
+  {
+    "step": 5,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן הלוגיסטיקה את lodging לתיקון (שיפור לפי המלצות); שאר השדות נשמרים",
+    "round": 2
+  },
+  {
+    "step": 6,
+    "agent": "logistics",
+    "action": "revise",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (2 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 2
+  },
+  {
+    "step": 7,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2
+  },
+  {
+    "step": 8,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-abroad_only, עלות מאומתת 15380 ₪",
+    "round": 2
+  },
+  {
+    "step": 9,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "ATH: T-ATH-F1, T-ATH-R1; H-ATH-2 (2 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 10,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "12 פעילויות ב-5 ימים: A-ATH-02, A-ATH-03, A-ATH-04, A-ATH-06, A-ATH-08, A-ATH-09 ועוד",
+    "round": 1
+  },
+  {
+    "step": 11,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 1 הפרות קשיחות: עלות 19235 ₪ מעל תקציב הקבוצה 17000 ₪",
+    "round": 1
+  },
+  {
+    "step": 12,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-07, 2027-03-08, 2027-03-09, 2027-03-10, 2027-03-11 לתיקון (הפרות קשיחות); שאר הימים נשמרים",
+    "round": 2
+  },
+  {
+    "step": 13,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "8 פעילויות ב-5 ימים: A-ATH-02, A-ATH-03, A-ATH-04",
+    "round": 2
+  },
+  {
+    "step": 14,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 3 המלצות לא מחייבות, 3 פשרות מוצעות",
+    "round": 2
+  },
+  {
+    "step": 15,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-passport, עלות מאומתת 14735 ₪",
+    "round": 2
+  },
+  {
+    "step": 16,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-3 (2 זוגיים, 1 יחידים); DOC-UK-ETA; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 17,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "8 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-05, A-LON-09, A-LON-10",
+    "round": 1
+  },
+  {
+    "step": 18,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "סקירת סוכן המטיילים נדחתה כי היא לא עומדת בחוזה: Advocate review omits the verified group budget overrun of 6830 ILS (cite GROUP_BUDGET and the excess in a finding).",
+    "round": 1
+  },
+  {
+    "step": 19,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-07, 2027-03-10 לתיקון (שיפור ההשתתפות והתוכן, התוכנית הקודמת עברה את כל הבדיקות); שאר הימים נשמרים",
+    "round": 2
+  },
+  {
+    "step": 20,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "8 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-08, A-LON-09, A-LON-10",
+    "round": 2
+  },
+  {
+    "step": 21,
+    "agent": "travel_agent",
+    "action": "veto",
+    "summary": "המנוע מצא 1 הפרות קשיחות: דנה: יותר מדי מדרגות ב-A-LON-08",
+    "round": 2
+  },
+  {
+    "step": 22,
+    "agent": "traveler_advocate",
+    "action": "veto",
+    "summary": "וטו עבור דנה (ACTIVITY_STEPS); בדק 5 מטיילים: 2 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 2
+  },
+  {
+    "step": 23,
+    "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-07 לתיקון (הפרות קשיחות); שאר הימים נשמרים",
+    "round": 3
+  },
+  {
+    "step": 24,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "8 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-08, A-LON-09, A-LON-10",
+    "round": 3
+  },
+  {
+    "step": 25,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 1 פשרות מוצעות",
+    "round": 3
+  },
+  {
+    "step": 26,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "החלופה מוכנה: עוברת את כל הבדיקות חוץ מ-budget, עלות מאומתת 22850 ₪; בהשוואה למועמד מסבב 1: טוב יותר במדדים: חריגה מתקרות אישיות, רצונות שלא נענו, חריגה מתקציב הקבוצה; פחות טוב במדדים: פעילויות למטייל שמשתתף הכי מעט, סך ההשתתפויות, מגוון הפעילויות של המטייל עם הכי פחות גיוון",
+    "round": 3
+  },
+  {
+    "step": 27,
+    "agent": "travel_agent",
+    "action": "escalate",
+    "summary": "אין תוכנית בלי לשחרר אילוץ. מעביר לנועה 3 חלופות מאומתות: ETH:abroad_only (abroad_only, 15380 ₪); ATH:passport (passport, 14735 ₪); LON:budget (budget, 22850 ₪)",
+    "round": 3
+  }
+]

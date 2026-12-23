@@ -1,8 +1,8 @@
 """Candidate evaluation, accommodation cohesion, and personal-budget protection.
 
 Synthetic cases use the real datasets and the real engine with modified
-scenario dictionaries or lodging; the historical case is the submitted s4
-London alternative. Nothing here depends on a recorded model answer.
+scenario dictionaries or lodging; the historical case is the s4 London
+alternative of the recorded run5 (the submitted s4 until run18 replaced it). Nothing here depends on a recorded model answer.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from trip_quest.orchestrator.state import Track
 
 S2 = load_scenario("s2")
 EVERYONE = ["noa", "dana", "itai", "ran", "yael"]
-OUTPUTS = Path(__file__).resolve().parents[2] / "outputs"
+RUN5_S4 = Path(__file__).resolve().parents[2] / "stage4-travel-agent" / "evidence" / "run5" / "s4"
 
 
 def _s2_logistics(rooms_by_hotel: dict[str, list[tuple[str, list[str]]]]) -> LogisticsProposal:
@@ -247,8 +247,8 @@ def test_logistics_revision_receives_cohesion_feedback_and_plan_discloses_isolat
 # --------------------------------------------------------------------------
 
 
-def _submitted_london():
-    plan = json.loads((OUTPUTS / "trip_plan_s4.json").read_text(encoding="utf-8"))
+def _historical_run5_london():
+    plan = json.loads((RUN5_S4 / "trip_plan_s4.json").read_text(encoding="utf-8"))
     alt = next(a for a in plan["alternatives"] if a["destination"] == "LON")
     scenario = load_scenario("s4")
     logistics = LogisticsProposal.model_validate({k: alt[k] for k in ("destination", "traveler_ids", "transport", "lodging", "documents")})
@@ -258,7 +258,7 @@ def _submitted_london():
 
 
 def test_personal_and_group_overruns_are_tracked_separately():
-    scenario, logistics, itinerary, report, relax = _submitted_london()
+    scenario, logistics, itinerary, report, relax = _historical_run5_london()
     assert report.passed and relax == ("budget",)
     profile = evaluation.candidate_profile(WORLD, scenario, logistics, itinerary, report, relax)
     assert profile["criteria"]["personal_overrun_ils"] == 440
@@ -267,7 +267,7 @@ def test_personal_and_group_overruns_are_tracked_separately():
 
 
 def test_personal_overrun_relief_offers_swaps_not_exclusion():
-    scenario, logistics, itinerary, report, relax = _submitted_london()
+    scenario, logistics, itinerary, report, relax = _historical_run5_london()
     (ran,) = evaluation.personal_overrun_relief(WORLD, scenario, logistics, itinerary, report, relax)
     assert ran["traveler_id"] == "ran" and ran["excess_ils"] == 440
     assert ran["cost_ils"] == report.computed_budget.per_traveler["ran"]
@@ -276,7 +276,7 @@ def test_personal_overrun_relief_offers_swaps_not_exclusion():
 
 
 def test_historical_london_isolation_is_costlier_with_verified_delta():
-    scenario, logistics, itinerary, report, relax = _submitted_london()
+    scenario, logistics, itinerary, report, relax = _historical_run5_london()
     review_ = evaluation.accommodation_review(WORLD, scenario, logistics, itinerary, report, relax)
     (noa,) = review_["alone_in_hotel"]
     assert noa["traveler_id"] == "noa" and noa["classification"] == "costlier"
@@ -290,7 +290,7 @@ def test_historical_london_isolation_is_costlier_with_verified_delta():
 def test_relaxed_itinerary_context_keeps_personal_caps_visible():
     from trip_quest.orchestrator.contexts import itinerary_context
 
-    scenario, logistics, *_ = _submitted_london()
+    scenario, logistics, *_ = _historical_run5_london()
     track = Track(key="LON:budget", relax=("budget",), traveler_ids=tuple(EVERYONE), destinations=("LON",))
     track.logistics = logistics
     context = itinerary_context(scenario, WORLD, track, {})

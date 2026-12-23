@@ -1,0 +1,247 @@
+[
+  {
+    "seq": 1,
+    "agent": "travel_agent",
+    "purpose": "planning_brief",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 12294,
+    "ok": true,
+    "elapsed_ms": 7342,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 3449,
+      "candidates_token_count": 242,
+      "total_token_count": 3691
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destinations_to_consider\": [\n    \"ETH\",\n    \"LON\"\n  ],\n  \"priorities\": [\n    \"Team cohesion\",\n    \"Quiet and nature for Noa\",\n    \"Nightlife for Itai\",\n    \"Vegetarian meals\",\n    \"Step limits for Dana\",\n    \"Ran budget cap\"\n  ],\n  \"logistics_guidance\": \"The Logistics Agent must place the whole group in one shared hotel whenever a verified shared hotel exists, preferring a quiet shared hotel that leaves enough room for activities, while strictly respecting Dana's step limit and Ran's personal budget cap.\",\n  \"itinerary_guidance\": \"The Itinerary Agent must schedule shared group experiences on every full day without leaving anyone out of affordable items, provide nature activities for Noa and nightlife for Itai, include vegetarian options, offer cheap or free choices for capped travelers, and keep total spending within the budget.\",\n  \"rationale\": \"Both ETH and LON are valid destinations with sufficient budgets left for activities after the cheapest packages, allowing us to evaluate both based on team preferences and constraints.\"\n}"
+  },
+  {
+    "seq": 2,
+    "agent": "logistics",
+    "purpose": "propose",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 39203,
+    "ok": true,
+    "elapsed_ms": 3197,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 12159,
+      "candidates_token_count": 684,
+      "total_token_count": 12843
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destination\": \"ETH\",\n  \"traveler_ids\": [\n    \"noa\",\n    \"dana\",\n    \"itai\",\n    \"ran\",\n    \"yael\"\n  ],\n  \"transport\": [\n    {\n      \"transport_id\": \"T-ETH-B1\",\n      \"date\": \"2027-03-07\",\n      \"traveler_ids\": [\n        \"noa\",\n        \"dana\",\n        \"itai\",\n        \"ran\",\n        \"yael\"\n      ]\n    },\n    {\n      \"transport_id\": \"T-ETH-B2\",\n      \"date\": \"2027-03-11\",\n      \"traveler_ids\": [\n        \"noa\",\n        \"dana\",\n        \"itai\",\n        \"ran\",\n        \"yael\"\n      ]\n    }\n  ],\n  \"lodging\": [\n    {\n      \"hotel_id\": \"H-ETH-1\",\n      \"check_in\": \"2027-03-07\",\n      \"check_out\": \"2027-03-11\",\n      \"rooms\": [\n        {\n          \"room_type\": \"double\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\"\n          ]\n        },\n        {\n          \"room_type\": \"double\",\n          \"traveler_ids\": [\n            \"itai\",\n            \"ran\"\n          ]\n        },\n        {\n          \"room_type\": \"single\",\n          \"traveler_ids\": [\n            \"yael\"\n          ]\n        }\n      ]\n    }\n  ],\n  \"documents\": [],\n  \"rejected_alternatives\": [\n    {\n      \"destination\": \"LON\",\n      \"reason\": \"London is significantly more expensive, leaving less room for group activities, and requires electronic travel authorization (DOC-UK-ETA) for all travelers.\",\n      \"transport_ids\": [\n        \"T-LON-F2\",\n        \"T-LON-R2\"\n      ],\n      \"hotel_id\": \"H-LON-3\"\n    },\n    {\n      \"destination\": \"ETH\",\n      \"reason\": \"Hotel H-ETH-2 is louder and less aligned with Noa's wish for quiet, whereas H-ETH-1 provides a quiet resort environment while maintaining whole-group accommodation.\",\n      \"transport_ids\": [\n        \"T-ETH-B1\",\n        \"T-ETH-B2\"\n      ],\n      \"hotel_id\": \"H-ETH-2\"\n    }\n  ],\n  \"open_risks\": [],\n  \"notes\": \"Chose Eilat (ETH) and placed the whole group in a single quiet hotel (H-ETH-1) to satisfy team cohesion and Noa's wish for quiet, fully respecting Dana's step limit and all budgets.\"\n}"
+  },
+  {
+    "seq": 3,
+    "agent": "itinerary",
+    "purpose": "propose",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 48653,
+    "ok": true,
+    "elapsed_ms": 11669,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 17559,
+      "candidates_token_count": 1027,
+      "total_token_count": 18586
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destination\": \"ETH\",\n  \"days\": [\n    {\n      \"date\": \"2027-03-07\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"13:30\",\n          \"end\": \"16:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-06\",\n          \"start\": \"18:00\",\n          \"end\": \"19:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-08\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-08\",\n          \"start\": \"13:00\",\n          \"end\": \"15:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-06\",\n          \"start\": \"17:00\",\n          \"end\": \"18:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-09\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-04\",\n          \"start\": \"17:00\",\n          \"end\": \"19:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-10\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-08\",\n          \"start\": \"13:00\",\n          \"end\": \"15:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-11\",\n      \"items\": []\n    }\n  ],\n  \"participation_notes\": [\n    \"Ran personal spend total is within his 5960 ILS limit.\",\n    \"Group total spend is safely within the 27200 ILS limit.\",\n    \"All activities respect Dana's max steps limit and Itai's vegetarian diet.\",\n    \"Noa's preference for quiet and nature is fulfilled.\"\n  ]\n}"
+  },
+  {
+    "seq": 4,
+    "agent": "traveler_advocate",
+    "purpose": "review",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 44223,
+    "ok": true,
+    "elapsed_ms": 2529,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 16057,
+      "candidates_token_count": 579,
+      "total_token_count": 16636
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"findings\": [\n    {\n      \"traveler_id\": \"noa\",\n      \"kind\": \"preference\",\n      \"summary\": \"Noa's wish for quiet is supported by staying at H-ETH-1.\",\n      \"evidence\": \"Noa wants quiet and nature, and hotel H-ETH-1 is a quiet resort on the beach.\",\n      \"hotel_id\": \"H-ETH-1\"\n    },\n    {\n      \"traveler_id\": \"dana\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Dana's max steps constraint of 10 is respected.\",\n      \"evidence\": \"Activities selected have step counts within Dana's limit.\"\n    },\n    {\n      \"traveler_id\": \"itai\",\n      \"kind\": \"preference\",\n      \"summary\": \"Itai's wish for nightlife is currently unmet.\",\n      \"evidence\": \"Validation report notes WISH_NIGHTLIFE_UNMET for Itai.\"\n    },\n    {\n      \"traveler_id\": \"ran\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Ran's personal budget is respected.\",\n      \"evidence\": \"Ran's computed cost is 2940 ILS, well within the 8000 ILS cap.\"\n    },\n    {\n      \"traveler_id\": \"yael\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Yael's passport is valid for the destination Eilat (ETH).\",\n      \"evidence\": \"Destination rules for ETH do not require a 3-month passport validity beyond trip end, unlike Athens.\"\n    }\n  ],\n  \"recommendations\": [\n    {\n      \"traveler_id\": \"itai\",\n      \"kind\": \"preference\",\n      \"issue\": \"Itai's wish for nightlife is unmet in the current itinerary.\",\n      \"suggestion\": \"Add nightlife activity A-ETH-07 or A-ETH-10 to satisfy Itai's wish.\",\n      \"evidence\": \"Validation report lists WISH_NIGHTLIFE_UNMET.\",\n      \"binding\": false\n    }\n  ],\n  \"tradeoffs\": [\n    {\n      \"traveler_id\": \"itai\",\n      \"issue\": \"Unmet nightlife wish\",\n      \"decision\": \"Proceed without scheduled nightlife\",\n      \"reason\": \"The group itinerary focused on nature, relaxation, and shared dining without incorporating nightlife venues.\"\n    }\n  ],\n  \"veto\": null\n}"
+  },
+  {
+    "seq": 5,
+    "agent": "travel_agent",
+    "purpose": "revision_decision",
+    "track": "main",
+    "round": 1,
+    "prompt_chars": 32151,
+    "ok": true,
+    "elapsed_ms": 3501,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 11896,
+      "candidates_token_count": 130,
+      "total_token_count": 12026
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"action\": \"revise_itinerary\",\n  \"itinerary_dates\": [\n    \"2027-03-09\"\n  ],\n  \"adopted_recommendations\": [\n    0\n  ],\n  \"instructions\": \"Add a nightlife activity for Itai on 2027-03-09 to satisfy his preference.\",\n  \"rationale\": \"The current plan passes all hard constraints and keeps the group together, but Itai's nightlife wish is unmet. We revise the itinerary to include a nightlife activity while maintaining the group schedule.\"\n}"
+  },
+  {
+    "seq": 6,
+    "agent": "itinerary",
+    "purpose": "revise",
+    "track": "main",
+    "round": 2,
+    "prompt_chars": 52591,
+    "ok": true,
+    "elapsed_ms": 10961,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 18878,
+      "candidates_token_count": 1137,
+      "total_token_count": 20015
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"destination\": \"ETH\",\n  \"days\": [\n    {\n      \"date\": \"2027-03-07\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"13:30\",\n          \"end\": \"16:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-06\",\n          \"start\": \"18:00\",\n          \"end\": \"19:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-08\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-08\",\n          \"start\": \"13:00\",\n          \"end\": \"15:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-06\",\n          \"start\": \"17:00\",\n          \"end\": \"18:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-09\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-04\",\n          \"start\": \"17:00\",\n          \"end\": \"19:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-07\",\n          \"start\": \"20:30\",\n          \"end\": \"23:30\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-10\",\n      \"items\": [\n        {\n          \"activity_id\": \"A-ETH-01\",\n          \"start\": \"09:00\",\n          \"end\": \"12:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        },\n        {\n          \"activity_id\": \"A-ETH-08\",\n          \"start\": \"13:00\",\n          \"end\": \"15:00\",\n          \"traveler_ids\": [\n            \"noa\",\n            \"dana\",\n            \"itai\",\n            \"ran\",\n            \"yael\"\n          ]\n        }\n      ]\n    },\n    {\n      \"date\": \"2027-03-11\",\n      \"items\": []\n    }\n  ],\n  \"participation_notes\": [\n    \"Ran personal spend total is within his 5960 ILS limit.\",\n    \"Group total spend is safely within the 27200 ILS limit.\",\n    \"All activities respect Dana's max steps limit and Itai's vegetarian diet.\",\n    \"Noa's preference for quiet and nature is fulfilled.\",\n    \"Itai's wish for nightlife is fully met with the addition of activity A-ETH-07.\"\n  ]\n}"
+  },
+  {
+    "seq": 7,
+    "agent": "traveler_advocate",
+    "purpose": "review",
+    "track": "main",
+    "round": 2,
+    "prompt_chars": 46039,
+    "ok": true,
+    "elapsed_ms": 67086,
+    "attempts": 4,
+    "infrastructure_retries": 3,
+    "usage": {
+      "prompt_token_count": 16774,
+      "candidates_token_count": 498,
+      "total_token_count": 17272
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": false,
+        "retryable": true,
+        "status_code": 503,
+        "sleep_seconds": 5.502824350279394
+      },
+      {
+        "attempt": 2,
+        "ok": false,
+        "retryable": true,
+        "status_code": 503,
+        "sleep_seconds": 15.797627833389505
+      },
+      {
+        "attempt": 3,
+        "ok": false,
+        "retryable": true,
+        "status_code": 503,
+        "sleep_seconds": 30.125393987937098
+      },
+      {
+        "attempt": 4,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"findings\": [\n    {\n      \"traveler_id\": \"noa\",\n      \"kind\": \"preference\",\n      \"summary\": \"Noa's wish for quiet is addressed by choosing H-ETH-1.\",\n      \"evidence\": \"Hotel H-ETH-1 is a quiet resort on the beach away from the promenade.\"\n    },\n    {\n      \"traveler_id\": \"dana\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Dana's step limit is fully respected.\",\n      \"evidence\": \"Selected activities and H-ETH-1 comply with Dana's maximum steps constraint of 10.\"\n    },\n    {\n      \"traveler_id\": \"itai\",\n      \"kind\": \"preference\",\n      \"summary\": \"Itai's preference for nightlife has limited coverage.\",\n      \"evidence\": \"Only daytime and early evening activities are scheduled, with no late nightlife venues.\"\n    },\n    {\n      \"traveler_id\": \"ran\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Ran's personal budget cap of 8000 ILS is fully respected.\",\n      \"evidence\": \"Ran's computed total cost is 3030 ILS, well within the 8000 ILS personal budget.\"\n    },\n    {\n      \"traveler_id\": \"yael\",\n      \"kind\": \"verified_hard_constraint\",\n      \"summary\": \"Yael's participation is valid for Eilat.\",\n      \"evidence\": \"Yael's passport expiration allows domestic travel to Eilat (ETH) without international passport validity rules.\"\n    }\n  ],\n  \"recommendations\": [\n    {\n      \"traveler_id\": \"itai\",\n      \"kind\": \"preference\",\n      \"issue\": \"Itai's wish for nightlife is unmet by the current schedule.\",\n      \"suggestion\": \"Add evening nightlife activities such as A-ETH-07 or A-ETH-10.\",\n      \"evidence\": \"Itai requested nightlife but none was scheduled.\",\n      \"binding\": false\n    }\n  ],\n  \"tradeoffs\": [],\n  \"veto\": null\n}"
+  },
+  {
+    "seq": 8,
+    "agent": "travel_agent",
+    "purpose": "revision_decision",
+    "track": "main",
+    "round": 2,
+    "prompt_chars": 32559,
+    "ok": true,
+    "elapsed_ms": 1119,
+    "attempts": 1,
+    "infrastructure_retries": 0,
+    "usage": {
+      "prompt_token_count": 12011,
+      "candidates_token_count": 48,
+      "total_token_count": 12059
+    },
+    "model": "gemini-3.5-flash-lite",
+    "attempt_log": [
+      {
+        "attempt": 1,
+        "ok": true,
+        "retryable": false,
+        "status_code": null,
+        "sleep_seconds": null
+      }
+    ],
+    "raw_response": "{\n  \"action\": \"approve\",\n  \"rationale\": \"The current plan passes all hard constraints, keeps the group together in a quiet hotel, and successfully incorporates nightlife to fulfill Itai's wish.\"\n}"
+  }
+]
