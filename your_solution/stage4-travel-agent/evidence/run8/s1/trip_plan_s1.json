@@ -1,0 +1,218 @@
+{
+  "scenario_id": "s1",
+  "status": "feasible",
+  "destination": "LON",
+  "traveler_ids": [
+    "noa",
+    "dana",
+    "itai",
+    "ran",
+    "yael"
+  ],
+  "transport": [
+    {
+      "transport_id": "T-LON-F2",
+      "date": "2027-03-07",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    },
+    {
+      "transport_id": "T-LON-R2",
+      "date": "2027-03-11",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    }
+  ],
+  "lodging": [
+    {
+      "hotel_id": "H-LON-2",
+      "check_in": "2027-03-07",
+      "check_out": "2027-03-11",
+      "rooms": [
+        {
+          "room_type": "single",
+          "traveler_ids": [
+            "noa"
+          ]
+        }
+      ]
+    },
+    {
+      "hotel_id": "H-LON-3",
+      "check_in": "2027-03-07",
+      "check_out": "2027-03-11",
+      "rooms": [
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "dana",
+            "itai"
+          ]
+        },
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    }
+  ],
+  "days": [
+    {
+      "date": "2027-03-07",
+      "items": [
+        {
+          "activity_id": "A-LON-05",
+          "start": "18:15",
+          "end": "19:45",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-08",
+      "items": [
+        {
+          "activity_id": "A-LON-01",
+          "start": "10:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-LON-02",
+          "start": "13:30",
+          "end": "16:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-09",
+      "items": [
+        {
+          "activity_id": "A-LON-04",
+          "start": "10:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-LON-09",
+          "start": "14:00",
+          "end": "16:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-10",
+      "items": [
+        {
+          "activity_id": "A-LON-10",
+          "start": "10:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-LON-07",
+          "start": "19:30",
+          "end": "22:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-11",
+      "items": []
+    }
+  ],
+  "documents": [
+    {
+      "doc_id": "DOC-UK-ETA",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ]
+    }
+  ],
+  "tradeoffs": [
+    {
+      "traveler_id": "noa",
+      "issue": "הקבוצה לא ישנה באותו מלון: נועה ב-בית בוטיק בנוטינג היל (H-LON-2); דנה, איתי, רן, יעל ב-לודג' תקציבי בצ'לסי (H-LON-3)",
+      "decision": "הקבוצה מפוצלת בין 2 מלונות; הפיצול אינו אילוץ קשיח ואינו נפסל",
+      "reason": "נימוק כפי שנרשם בהצעת סוכן הלוגיסטיקה (לא אומת בנפרד): \"Noa is staying in a quiet hotel room to respect her wish for quiet, while Dana is placed in a hotel with accessible steps (6 steps, below her limit of 10) and shared accommodation to avoid being alone.\". עובדות מאומתות מנתוני המלונות: H-LON-2: 4 כוכבים, 18 מדרגות, שקט, 600 ₪ ללילה לחדר יחיד ו-750 ₪ לחדר זוגי; H-LON-3: 2 כוכבים, 6 מדרגות, לא מסומן כשקט, 380 ₪ ללילה לחדר יחיד ו-520 ₪ לחדר זוגי. בנתונים אין מידע על המרחק בין המלונות, ולכן הנוסעים לא נמצאים באותו מקום בלילה"
+    },
+    {
+      "traveler_id": "noa",
+      "issue": "נועה לן/ה לבד ב-H-LON-2 ב-4 לילות, ושאר הקבוצה במלון אחר",
+      "decision": "נועה נשאר/ת לבד במלון בתוכנית המאושרת",
+      "reason": "הסידור המאומת הזול ביותר שבו נועה לא לבד, בלי להוציא מטייל שביקש שקט ממלון שקט, עולה 26100 ₪ בסך הכול, 40 ₪ יותר מהתוכנית"
+    }
+  ],
+  "budget": {
+    "total": 26060,
+    "by_category": {
+      "transport": 13500,
+      "lodging": 6560,
+      "activities": 3875,
+      "documents": 375,
+      "local_transport": 1750
+    }
+  }
+}

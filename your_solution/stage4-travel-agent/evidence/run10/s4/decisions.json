@@ -1,0 +1,33 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "ATH:everyone_travels:-yael"
+    ],
+    "rationale": "Selected valid options that relax different constraints while keeping maximum group participation and respecting the lowest valid package costs."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current candidate passes all validation checks with zero blocking violations, respects all travelers' hard constraints and personal budgets, and fulfills the core preferences."
+  }
+]

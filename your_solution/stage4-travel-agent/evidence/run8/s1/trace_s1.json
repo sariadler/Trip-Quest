@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "פותח משימה: ETH אפשרי (חבילה מינימלית מאומתת 6240 ₪); ATH חסום (PASSPORT_INVALID); LON אפשרי (חבילה מינימלית מאומתת 21305 ₪). מבקש מסוכן הלוגיסטיקה הצעה ב-ETH, LON",
+    "round": 1
+  },
+  {
+    "step": 2,
+    "agent": "logistics",
+    "action": "propose",
+    "summary": "LON: T-LON-F2, T-LON-R2; H-LON-2 (0 זוגיים, 1 יחידים); H-LON-3 (2 זוגיים, 0 יחידים); DOC-UK-ETA; 5 מטיילים",
+    "round": 1
+  },
+  {
+    "step": 3,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "7 פעילויות ב-5 ימים: A-LON-01, A-LON-02, A-LON-04, A-LON-05, A-LON-07, A-LON-09 ועוד",
+    "round": 1
+  },
+  {
+    "step": 4,
+    "agent": "traveler_advocate",
+    "action": "approve",
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 0 פשרות מוצעות",
+    "round": 1
+  },
+  {
+    "step": 5,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 26060 ₪",
+    "round": 1
+  }
+]

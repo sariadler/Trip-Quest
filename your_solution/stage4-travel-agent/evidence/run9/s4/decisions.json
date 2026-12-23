@@ -1,0 +1,236 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected valid alternatives across different destinations with minimal necessary relaxations that keep everyone traveling."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The candidate has passed all engine validations without blocking violations and all travelers are well-accommodated with adequate activities."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The plan currently exceeds the group budget by 655 ILS, and since no cheaper valid logistics package is available, we must revise the itinerary to cut paid participations.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10",
+      "2027-03-11"
+    ],
+    "preserve_dates": [],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The engine reported a blocking ACTIVITY_HOURS violation for A-ATH-03 on 2027-03-10, which must be corrected by the Itinerary Agent.",
+    "dates": [
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "ATH:passport",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "escalate"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "escalate",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "LON:budget",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Although the plan has no blocking violations, Itai's nightlife wish is unmet and activities lack variety, so a revision is warranted while rounds remain.",
+    "dates": [
+      "2027-03-07",
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-11"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "LON:budget",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": true,
+      "comparison_with_verified_candidate": {
+        "verdict": "tradeoff",
+        "better_on": [
+          "total_participations",
+          "unmet_wishes",
+          "min_distinct_activities_per_traveler"
+        ],
+        "worse_on": [
+          "personal_overrun_ils",
+          "min_activities_per_traveler",
+          "group_overrun_ils"
+        ],
+        "total_cost_ils": {
+          "current": 27340,
+          "other": 23410
+        }
+      }
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Ran exceeds his personal budget cap, so we instruct the Itinerary Agent to swap paid activities for free alternatives on specific dates to relieve the overrun.",
+    "dates": [
+      "2027-03-08",
+      "2027-03-09",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-11"
+    ],
+    "feedback_items": 2
+  },
+  {
+    "track": "LON:budget",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": true,
+      "comparison_with_verified_candidate": {
+        "verdict": "tradeoff",
+        "better_on": [
+          "total_participations",
+          "unmet_wishes"
+        ],
+        "worse_on": [
+          "avoidable_missed_shared_items",
+          "min_activities_per_traveler",
+          "min_distinct_activities_per_traveler",
+          "group_overrun_ils"
+        ],
+        "total_cost_ils": {
+          "current": 23455,
+          "other": 23410
+        }
+      }
+    },
+    "action": "revert_to_verified",
+    "decided_by": "gemini",
+    "rationale": "The current candidate introduces avoidable missed shared items for Dana and repeating activity flags while offering no overall improvement over the best verified candidate from round one."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "ETH:abroad_only": [
+        "PARTICIPATION_DANA",
+        "ACCOMMODATION_SPLIT",
+        "RELAXED_ABROAD_ONLY"
+      ],
+      "LON:budget": [
+        "WISH_NIGHTLIFE_UNMET",
+        "ACCOMMODATION_SPLIT",
+        "ACCOMMODATION_ALONE_NOA",
+        "RELAXED_BUDGET"
+      ]
+    },
+    "decided_by": "gemini",
+    "question_rejections": []
+  }
+]

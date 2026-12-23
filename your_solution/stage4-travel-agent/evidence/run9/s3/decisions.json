@@ -1,0 +1,73 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with sufficient budgets and viable options for all group members, so both are considered with full guidance for logistics and itinerary specialists."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Dana misses the shared cultural activity on 2027-03-23 due to step constraints, so the itinerary on that date needs revision to include her.",
+    "dates": [
+      "2027-03-23"
+    ],
+    "preserve_dates": [
+      "2027-03-21",
+      "2027-03-22",
+      "2027-03-24",
+      "2027-03-25"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The verified candidate has no blocking violations, all hard constraints and personal budgets are fully respected, and the itinerary is solid."
+  },
+  {
+    "track": "scenario",
+    "round": 2,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": [
+        "ACCOMMODATION_SPLIT"
+      ]
+    },
+    "decided_by": "python_rule"
+  }
+]

@@ -1,0 +1,91 @@
+[
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "alternative_selection",
+    "decided_by": "gemini",
+    "selected": [
+      "ETH:abroad_only",
+      "ATH:passport",
+      "LON:budget"
+    ],
+    "rationale": "Selected three distinct valid alternatives targeting different core blockers while keeping everyone traveling."
+  },
+  {
+    "track": "ETH:abroad_only",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The verified candidate has no blocking violations, respects all travelers' constraints and preferences, and maintains strong group participation."
+  },
+  {
+    "track": "ATH:passport",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "strip_flagged_items"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "strip_flagged_items",
+    "decided_by": "gemini",
+    "rationale": "The plan exceeds the group budget by 655 ILS and strip_preview offers a clean reduction, so stripping flagged items resolves the budget violation directly.",
+    "changes": [
+      "removed dana from A-ATH-10 on 2027-03-10 (budget, 200 ILS)",
+      "removed itai from A-ATH-10 on 2027-03-10 (budget, 200 ILS)",
+      "removed noa from A-ATH-10 on 2027-03-10 (budget, 200 ILS)",
+      "removed ran from A-ATH-10 on 2027-03-10 (budget, 200 ILS)"
+    ],
+    "removed_participations": {
+      "noa": [
+        "2027-03-10 A-ATH-10"
+      ],
+      "dana": [
+        "2027-03-10 A-ATH-10"
+      ],
+      "itai": [
+        "2027-03-10 A-ATH-10"
+      ],
+      "ran": [
+        "2027-03-10 A-ATH-10"
+      ]
+    }
+  },
+  {
+    "track": "ATH:passport",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current verified candidate has no blocking violations, stays within budget limits, and all hard constraints are satisfied, making further revision unnecessary."
+  }
+]

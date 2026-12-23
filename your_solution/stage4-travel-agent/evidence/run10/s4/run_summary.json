@@ -1,0 +1,65 @@
+{
+  "scenario_id": "s4",
+  "outcome": "technical_failure",
+  "outcome_reason": "logistics: Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "generations_used": 6,
+  "tracks": [
+    {
+      "key": "ETH:abroad_only",
+      "relax": [
+        "abroad_only"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 1,
+      "approved_round": 1,
+      "approved_total_ils": 14570,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "ATH:passport",
+      "relax": [
+        "passport"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "active",
+      "final_round": 1,
+      "approved_round": null,
+      "approved_total_ils": null,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "ATH:everyone_travels:-yael",
+      "relax": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran"
+      ],
+      "status": "active",
+      "final_round": 1,
+      "approved_round": null,
+      "approved_total_ils": null,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": {
+    "agent": "logistics",
+    "message": "Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+  }
+}

@@ -1,0 +1,305 @@
+{
+  "scenario_id": "s4",
+  "verdict": "infeasible",
+  "method": "Exhaustive search of transport, hotels, room splits and per-night assignments with zero activities. Activities are optional and non-negative, so this decides whether any valid plan exists.",
+  "destinations": {
+    "ETH": {
+      "destination": "ETH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": false,
+      "min_logistics_total_ils": null,
+      "min_personal_logistics_ils": {},
+      "cheapest_valid_package_total_ils": null,
+      "blockers": [
+        {
+          "code": "ABROAD_ONLY",
+          "traveler_ids": [],
+          "facts": {
+            "abroad": false
+          }
+        }
+      ]
+    },
+    "ATH": {
+      "destination": "ATH",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": false,
+      "min_logistics_total_ils": null,
+      "min_personal_logistics_ils": {},
+      "cheapest_valid_package_total_ils": null,
+      "blockers": [
+        {
+          "code": "PASSPORT_INVALID",
+          "traveler_ids": [
+            "yael"
+          ],
+          "facts": {
+            "rule": "schengen",
+            "passport_expires": "2027-05-20",
+            "required_valid_through": "2027-06-11",
+            "trip_end": "2027-03-11"
+          }
+        }
+      ]
+    },
+    "LON": {
+      "destination": "LON",
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "relax": [],
+      "valid_package_exists": false,
+      "min_logistics_total_ils": 21305,
+      "min_personal_logistics_ils": {
+        "ran": 4165
+      },
+      "cheapest_valid_package_total_ils": null,
+      "blockers": [
+        {
+          "code": "GROUP_BUDGET",
+          "traveler_ids": [],
+          "facts": {
+            "min_logistics_total_ils": 21305,
+            "group_budget_ils": 17000
+          }
+        }
+      ]
+    }
+  },
+  "relaxed_options": [
+    {
+      "key": "ETH:abroad_only",
+      "destination": "ETH",
+      "relaxes": [
+        "abroad_only"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [],
+      "exclusion_matches_blocker": true,
+      "cheapest_valid_package_total_ils": 6240,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 1000,
+        "dana": 2240,
+        "itai": 1000,
+        "ran": 1000,
+        "yael": 1000
+      }
+    },
+    {
+      "key": "ATH:passport",
+      "destination": "ATH",
+      "relaxes": [
+        "passport"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [],
+      "exclusion_matches_blocker": true,
+      "cheapest_valid_package_total_ils": 11205,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 2025,
+        "dana": 3105,
+        "itai": 2025,
+        "ran": 2025,
+        "yael": 2025
+      }
+    },
+    {
+      "key": "LON:budget",
+      "destination": "LON",
+      "relaxes": [
+        "budget"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [],
+      "exclusion_matches_blocker": true,
+      "cheapest_valid_package_total_ils": 21305,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 4645,
+        "dana": 4165,
+        "itai": 4165,
+        "ran": 4165,
+        "yael": 4165
+      }
+    },
+    {
+      "key": "ATH:everyone_travels:-yael",
+      "destination": "ATH",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran"
+      ],
+      "excluded_travelers": [
+        "yael"
+      ],
+      "exclusion_matches_blocker": true,
+      "cheapest_valid_package_total_ils": 9140,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 2545,
+        "dana": 2545,
+        "itai": 2025,
+        "ran": 2025
+      }
+    },
+    {
+      "key": "LON:everyone_travels:-dana",
+      "destination": "LON",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [
+        "dana"
+      ],
+      "exclusion_matches_blocker": false,
+      "cheapest_valid_package_total_ils": 16660,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 4165,
+        "itai": 4165,
+        "ran": 4165,
+        "yael": 4165
+      }
+    },
+    {
+      "key": "LON:everyone_travels:-itai",
+      "destination": "LON",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [
+        "itai"
+      ],
+      "exclusion_matches_blocker": false,
+      "cheapest_valid_package_total_ils": 16660,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 4165,
+        "dana": 4165,
+        "ran": 4165,
+        "yael": 4165
+      }
+    },
+    {
+      "key": "LON:everyone_travels:-noa",
+      "destination": "LON",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "excluded_travelers": [
+        "noa"
+      ],
+      "exclusion_matches_blocker": false,
+      "cheapest_valid_package_total_ils": 16660,
+      "cheapest_package_per_traveler_ils": {
+        "dana": 4165,
+        "itai": 4165,
+        "ran": 4165,
+        "yael": 4165
+      }
+    },
+    {
+      "key": "LON:everyone_travels:-ran",
+      "destination": "LON",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "yael"
+      ],
+      "excluded_travelers": [
+        "ran"
+      ],
+      "exclusion_matches_blocker": false,
+      "cheapest_valid_package_total_ils": 16660,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 4165,
+        "dana": 4165,
+        "itai": 4165,
+        "yael": 4165
+      }
+    },
+    {
+      "key": "LON:everyone_travels:-yael",
+      "destination": "LON",
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran"
+      ],
+      "excluded_travelers": [
+        "yael"
+      ],
+      "exclusion_matches_blocker": false,
+      "cheapest_valid_package_total_ils": 16660,
+      "cheapest_package_per_traveler_ils": {
+        "noa": 4165,
+        "dana": 4165,
+        "itai": 4165,
+        "ran": 4165
+      }
+    }
+  ]
+}

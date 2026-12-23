@@ -1,0 +1,86 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "ETH is the only viable destination that meets all passport and budget constraints, allowing the team to tailor the logistics and itinerary to the group preferences."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The current plan passes all engine checks and constraints, but features repeated activities that can be varied to improve the overall itinerary quality.",
+    "dates": [
+      "2027-03-13",
+      "2027-03-14"
+    ],
+    "preserve_dates": [
+      "2027-03-11",
+      "2027-03-12",
+      "2027-03-15"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": true,
+      "comparison_with_verified_candidate": {
+        "verdict": "tradeoff",
+        "better_on": [
+          "min_distinct_activities_per_traveler"
+        ],
+        "worse_on": [
+          "min_activities_per_traveler",
+          "total_participations"
+        ],
+        "total_cost_ils": {
+          "current": 11795,
+          "other": 11745
+        }
+      }
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The current candidate successfully passes all engine checks, respects all personal and group budgets, and fully satisfies the travelers' constraints and preferences."
+  },
+  {
+    "track": "scenario",
+    "round": 2,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": [
+        "ACCOMMODATION_SPLIT"
+      ]
+    },
+    "decided_by": "python_rule"
+  }
+]

@@ -1,0 +1,45 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with sufficient budget left for activities, allowing us to build a comprehensive plan that honors individual wishes and constraints."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The verified candidate passes all hard constraints with zero blocking violations, respects all travelers' specific needs, and successfully fulfills everyone's preferences."
+  },
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": [
+        "ACCOMMODATION_SPLIT",
+        "ACCOMMODATION_ALONE_NOA"
+      ]
+    },
+    "decided_by": "python_rule"
+  }
+]
