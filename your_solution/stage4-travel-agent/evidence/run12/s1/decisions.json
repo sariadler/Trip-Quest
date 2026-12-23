@@ -1,0 +1,86 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with feasible packages and sufficient budget left for activities, allowing the team to meet all traveler preferences and team-building goals."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Switching to H-LON-2 addresses Noa's unmet quiet preference while maintaining group cohesion.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 2
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "revise_itinerary",
+      "revise_logistics",
+      "revert_to_verified"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": true,
+      "best_verified_round": 1,
+      "best_verified_ranks_higher": true,
+      "comparison_with_verified_candidate": {
+        "verdict": "worse",
+        "better_on": [
+          "unmet_wishes"
+        ],
+        "worse_on": [
+          "avoidable_hotel_split",
+          "max_hotels_per_night",
+          "avoidably_isolated_travelers"
+        ],
+        "total_cost_ils": {
+          "current": 24435,
+          "other": 23555
+        },
+        "decided_by": "shared_accommodation"
+      }
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Revising lodging to H-LON-3 resolves the avoidable group split, and adding a nightlife activity satisfies Itai's unmet wish.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 3
+  }
+]

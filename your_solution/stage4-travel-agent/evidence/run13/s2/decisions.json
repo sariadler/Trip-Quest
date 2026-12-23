@@ -1,0 +1,12 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "Eilat is the only viable destination that meets passport and budget requirements for all travelers, leaving ample funds for activities."
+  }
+]

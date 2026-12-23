@@ -1,0 +1,13 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with sufficient budget left for activities, allowing the team to explore options for group travel while respecting individual constraints and wishes."
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "scenario_id": "s3",
+  "outcome": "technical_failure",
+  "outcome_reason": "itinerary: Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "generations_used": 3,
+  "tracks": [
+    {
+      "key": "main",
+      "relax": [],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "active",
+      "final_round": 1,
+      "approved_round": null,
+      "approved_total_ils": null,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": {
+    "agent": "itinerary",
+    "message": "Gemini API request failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+  }
+}

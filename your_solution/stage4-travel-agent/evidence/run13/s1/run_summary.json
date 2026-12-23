@@ -1,0 +1,25 @@
+{
+  "scenario_id": "s1",
+  "outcome": "feasible",
+  "outcome_reason": "Main plan approved and re-validated without relaxations.",
+  "generations_used": 10,
+  "tracks": [
+    {
+      "key": "main",
+      "relax": [],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 3,
+      "approved_total_ils": 15700,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": null
+}

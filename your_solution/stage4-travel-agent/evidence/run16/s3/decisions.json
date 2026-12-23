@@ -1,0 +1,13 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with viable packages, allowing us to evaluate logistics and itineraries that satisfy all group constraints, individual step limits, budgets, and personal wishes."
+  }
+]

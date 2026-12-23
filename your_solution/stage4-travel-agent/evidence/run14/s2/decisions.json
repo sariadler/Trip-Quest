@@ -1,0 +1,12 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "Eilat (ETH) is the only feasible destination without passport or budget blockers, allowing us to plan a cohesive trip with specific preferences for nature, nightlife, and accessibility."
+  }
+]
