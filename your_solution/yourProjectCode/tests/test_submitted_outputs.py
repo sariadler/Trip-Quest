@@ -104,6 +104,7 @@ def test_every_plan_track_in_the_trace_stays_within_three_rounds():
             assert event["round"] <= 3
 
 
+@pytest.mark.skipif("s4" not in SCENARIOS, reason="s4 is not among TRIPQUEST_SCENARIOS")
 def test_infeasible_submission_meets_the_human_escalation_contract():
     scenario = _scenario("s4")
     plan = _load(OUTPUTS / "trip_plan_s4.json")

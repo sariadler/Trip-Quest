@@ -10,7 +10,7 @@ Four collaborating AI agents combine generative planning with deterministic cons
 cd your_solution\yourProjectCode; .\.venv\Scripts\python.exe -m trip_quest.run_trip --scenario s4   # offline screening, no API key (after the setup in the guide below)
 ```
 
-[Setup and execution instructions](your_solution/yourProjectCode/README.md) · [Architecture](your_solution/stage2-team-design/roles.md) · [Recorded results](your_solution/outputs/)
+[Setup and execution instructions](your_solution/yourProjectCode/README.md) · [Architecture](your_solution/stage2-team-design/roles.md) · [Engineering decisions](your_solution/yourProjectCode/README.md#engineering--product-decisions) · [Evaluation](your_solution/stage4-travel-agent/EVALUATION.md) · [Recorded results](your_solution/outputs/)
 
 ---
 

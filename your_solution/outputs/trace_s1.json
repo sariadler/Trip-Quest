@@ -10,14 +10,14 @@
     "step": 2,
     "agent": "logistics",
     "action": "propose",
-    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (1 זוגיים, 0 יחידים); H-ETH-3 (1 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-2 (2 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
     "round": 1
   },
   {
     "step": 3,
     "agent": "itinerary",
     "action": "propose",
-    "summary": "15 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-04, A-ETH-05, A-ETH-06, A-ETH-07 ועוד",
+    "summary": "8 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-03, A-ETH-04, A-ETH-06, A-ETH-07 ועוד",
     "round": 1
   },
   {
@@ -31,14 +31,14 @@
     "step": 5,
     "agent": "travel_agent",
     "action": "revise",
-    "summary": "מחזיר לסוכן המסלול את 2027-03-08 לתיקון (שיפור ההשתתפות והתוכן, התוכנית הקודמת עברה את כל הבדיקות); שאר הימים נשמרים",
+    "summary": "מחזיר לסוכן הלוגיסטיקה את lodging לתיקון (שיפור לפי המלצות); שאר השדות נשמרים",
     "round": 2
   },
   {
     "step": 6,
-    "agent": "itinerary",
+    "agent": "logistics",
     "action": "revise",
-    "summary": "15 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08 ועוד",
+    "summary": "ETH: T-ETH-B1, T-ETH-B2; H-ETH-1 (2 זוגיים, 1 יחידים); בלי מסמכים; 5 מטיילים",
     "round": 2
   },
   {
@@ -51,8 +51,29 @@
   {
     "step": 8,
     "agent": "travel_agent",
+    "action": "revise",
+    "summary": "מחזיר לסוכן המסלול את 2027-03-09 לתיקון (שיפור ההשתתפות והתוכן, התוכנית הקודמת עברה את כל הבדיקות); שאר הימים נשמרים",
+    "round": 3
+  },
+  {
+    "step": 9,
+    "agent": "itinerary",
+    "action": "revise",
+    "summary": "8 פעילויות ב-5 ימים: A-ETH-01, A-ETH-02, A-ETH-04, A-ETH-06, A-ETH-07, A-ETH-08",
+    "round": 3
+  },
+  {
+    "step": 10,
+    "agent": "traveler_advocate",
     "action": "approve",
-    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 17020 ₪",
-    "round": 2
+    "summary": "בדק 5 מטיילים: 1 המלצות לא מחייבות, 0 פשרות מוצעות",
+    "round": 3
+  },
+  {
+    "step": 11,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "התוכנית מוכנה: כל הבדיקות הקשיחות עברו, עלות מאומתת 15700 ₪",
+    "round": 3
   }
 ]

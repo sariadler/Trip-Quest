@@ -66,3 +66,7 @@ The isolated test uses scenario `s2` with no relaxations. Model: `gemini-3.5-fla
 ## Lesson learned
 
 Infrastructure failures must be separated from reasoning failures. Without a retry policy, a temporary 503 looked like a broken agent. A bounded retry (at most 4 attempts, exponential backoff with jitter, `Retry-After` honored, no retry for auth, invalid-request, or quota errors) recovered the run without hiding the original failure. The agent also showed that a small, filtered context is enough when the Python engine computes eligibility and prices. The model chose between eligible options and explained them, and it never had to do the arithmetic itself.
+
+## Later change (after the isolated test)
+
+Two rules were added to the runtime prompt after the isolated test: personal caps stay the traveler's limit when the budget is relaxed (commit `970a0f6`), and the team-building rule to put the whole group in one verified shared hotel when one is feasible (commit `f5fd82f`). The isolated test input supplies neither a relaxed budget nor shared-hotel options, so `test_output.json` is the original run with the earlier prompt and no isolated test was re-run; the changed prompt was exercised only in the Stage 4 runs `run7`–`run17`.

@@ -86,3 +86,7 @@ Known weaknesses in run6, kept as they are:
 ## Lesson learned
 
 The itinerary is the hardest constraint-satisfaction task for a small model. Each run fixed some rule types and broke others, and the model's self-reported sums were wrong even when the plan itself was valid. The fixes that worked were deterministic facts placed in the context: per-date closures, the latest valid start time, and remaining budgets. Asking the model to "check" its own arithmetic did not work. The model's numbers must never be trusted, so the orchestrator should rely only on the Validation Engine's report and use the correction rounds to send exact violation evidence back to this agent.
+
+## Later change (after the isolated test)
+
+One rule was added to the runtime prompt after the isolated test (commit `970a0f6`): when the budget is relaxed but personal caps still matter, capped travelers stay in shared experiences through free or cheaper options instead of being left out. The isolated test input does not relax the budget, so `test_output.json` is the original run with the earlier prompt and no isolated test was re-run; the changed prompt was exercised only in the Stage 4 runs `run7`–`run17`.

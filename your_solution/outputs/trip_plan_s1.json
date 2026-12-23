@@ -42,27 +42,20 @@
         {
           "room_type": "double",
           "traveler_ids": [
-            "noa",
-            "dana"
-          ]
-        }
-      ]
-    },
-    {
-      "hotel_id": "H-ETH-3",
-      "check_in": "2027-03-07",
-      "check_out": "2027-03-11",
-      "rooms": [
-        {
-          "room_type": "single",
-          "traveler_ids": [
-            "itai"
+            "itai",
+            "ran"
           ]
         },
         {
           "room_type": "double",
           "traveler_ids": [
-            "ran",
+            "noa",
+            "dana"
+          ]
+        },
+        {
+          "room_type": "single",
+          "traveler_ids": [
             "yael"
           ]
         }
@@ -86,21 +79,9 @@
           ]
         },
         {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
           "activity_id": "A-ETH-06",
-          "start": "20:00",
-          "end": "21:30",
+          "start": "18:00",
+          "end": "19:30",
           "traveler_ids": [
             "noa",
             "dana",
@@ -128,32 +109,8 @@
         },
         {
           "activity_id": "A-ETH-08",
-          "start": "14:30",
-          "end": "16:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-06",
-          "start": "18:00",
-          "end": "19:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-07",
-          "start": "20:30",
-          "end": "23:30",
+          "start": "15:00",
+          "end": "17:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -168,8 +125,8 @@
       "date": "2027-03-09",
       "items": [
         {
-          "activity_id": "A-ETH-01",
-          "start": "09:00",
+          "activity_id": "A-ETH-08",
+          "start": "10:00",
           "end": "12:00",
           "traveler_ids": [
             "noa",
@@ -180,33 +137,9 @@
           ]
         },
         {
-          "activity_id": "A-ETH-06",
-          "start": "13:00",
-          "end": "14:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-08",
-          "start": "15:30",
-          "end": "17:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-10",
-          "start": "21:00",
-          "end": "23:30",
+          "activity_id": "A-ETH-04",
+          "start": "17:00",
+          "end": "19:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -221,33 +154,9 @@
       "date": "2027-03-10",
       "items": [
         {
-          "activity_id": "A-ETH-02",
-          "start": "09:00",
-          "end": "14:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-06",
-          "start": "15:00",
-          "end": "16:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
+          "activity_id": "A-ETH-01",
+          "start": "10:00",
+          "end": "13:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -278,11 +187,11 @@
   "documents": [],
   "tradeoffs": [],
   "budget": {
-    "total": 17020,
+    "total": 15700,
     "by_category": {
       "transport": 1200,
-      "lodging": 6120,
-      "activities": 9700,
+      "lodging": 9600,
+      "activities": 4900,
       "documents": 0,
       "local_transport": 0
     }
