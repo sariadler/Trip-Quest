@@ -1,7 +1,7 @@
 # Evaluation: Stage 1 single agent versus the submitted multi-agent outputs
 
 ## Method
-- **Compared:** the Stage 1 single-agent responses (`stage1-single-agent/baseline_evidence/s2|s3/raw_response.txt`, one generation each) and the submitted `outputs/trip_plan_s2.json` (`run4`) and `trip_plan_s3.json` (`run18`). Stage 1 covered only `s2` and `s3`, so `s1` has no baseline. `s4` (`run18`) is reported separately below.
+- **Compared:** the Stage 1 single-agent responses (`stage1-single-agent/baseline_evidence/s2|s3/raw_response.txt`, one generation each) and the submitted `outputs/trip_plan_s2.json` (`run19`) and `trip_plan_s3.json` (`run18`). Stage 1 covered only `s2` and `s3`, so `s1` has no baseline. `s4` (`run18`) is reported separately below.
 - **Reproduce:** `python -m trip_quest.stage_comparison` (from `your_solution/yourProjectCode`, offline, no model call). It re-checks every plan and alternative with the same validation engine and feasibility screening the orchestrator uses, under the relaxations each plan declares, and reads generations, attempts, tokens and model time from the recorded call files. `tests/test_stage_comparison.py` pins its conclusions.
 - **Cross-check:** the unchanged official validator was also run on the raw Stage 1 plans, copied into a temporary folder outside the repository. It reports the same classes of errors (closed day, opening hours, departure timing, Dana's steps, wrong totals), plus missing traces, because Stage 1 produced none.
 - **Missing versus zero:** the Stage 1 run recorded the number of generation requests but not attempts, tokens or elapsed time. Those cells say *not recorded*; they are not zero.
@@ -18,18 +18,18 @@ The feasibility screening finds a valid package for both scenarios (verdict `fea
 | of which steps (accessibility) | 0 and 4 | 0 | 0 and 0 | 0 |
 | of which days, hours or departure time | 7 and 5 | 0 | 5 and 4 | 0 |
 | Travelers included | 5 and 4 | 5 | 5 and 4 | 5 |
-| Destination and verified total | ETH 17,155 ₪; ATH 12,940 ₪ | ETH 12,995 ₪ | ETH 17,250 ₪; ATH 12,900 ₪ | LON 25,180 ₪ |
+| Destination and verified total | ETH 17,155 ₪; ATH 12,940 ₪ | ETH 15,375 ₪ | ETH 17,250 ₪; ATH 12,900 ₪ | LON 25,180 ₪ |
 | Declared minus computed total | +645 ₪ and +5,260 ₪ | 0 | −3,330 ₪ and +1,000 ₪ | 0 |
 | Unmet wishes (engine) / tradeoff entries | none / 2; nature and quiet / 2 | none / 0 | nightlife / 1; nightlife and quiet / 1 | quiet / 1 (the quiet wish, with its verified reason) |
-| Logical generations | 1 | 7 | 1 | 5 |
-| Provider attempts | not recorded | 9 | not recorded | 7 |
-| Tokens | not recorded | 81,743 | not recorded | 64,274 |
-| Model time | not recorded | 30.6 s | not recorded | 54.9 s |
+| Logical generations | 1 | 5 | 1 | 5 |
+| Provider attempts | not recorded | 8 | not recorded | 7 |
+| Tokens | not recorded | 70,447 | not recorded | 64,274 |
+| Model time | not recorded | 49.7 s | not recorded | 54.9 s |
 
 Notes:
 - The computed totals are the engine's. For `s2` alternative 1 the official validator computes 16,455 ₪ instead of 17,155 ₪, because it does not price an activity it has already rejected as scheduled on a closed day (`A-ETH-06`, 140 ₪ × 5). Either way the declared 17,800 ₪ is wrong.
 - The Stage 1 tradeoff entries did not cover the unmet wishes (failure 6 in `stage1-single-agent/failure-log.md`); that matching was reviewed by hand, not computed.
-- The multi-agent system used 5–7 times as many generations for these scenarios. Its cost per scenario cannot be compared with Stage 1 in tokens or time, because Stage 1 did not record them.
+- The multi-agent system used 5 times as many generations for these scenarios. Its cost per scenario cannot be compared with Stage 1 in tokens or time, because Stage 1 did not record them.
 
 ## Stage 1 failure categories and what addressed them
 
@@ -59,7 +59,7 @@ Screening verdict `infeasible` (Eilat is domestic, Yael's passport blocks Athens
 | Scenario | Submitted run | Destination, verified total, accommodation | Why |
 |---|---|---|---|
 | `s1` | `run13` | Eilat, 15,700 ₪, all in `H-ETH-1` | Balanced pace (4–7 h per full day), 6 distinct activities, every wish met. `run18/s1` added activities but repeated snorkeling four times and had an 8-hour day: kept `run13` |
-| `s2` | `run4` | Eilat, 12,995 ₪, split `H-ETH-1`/`H-ETH-3` | The only complete candidate with a shared hotel (`run15`) had less variety at higher cost; `run18/s2` failed on a provider 503 |
+| `s2` | `run19` | Eilat, 15,375 ₪, all in `H-ETH-1` | Replaces the split `run4` plan. One quiet 4-star hotel, every traveler on all 7 items, every wish met, Ran 2,955 of 3,200 ₪, no activity in the product Shabbat window. Accepted costs: 2,380 ₪ more than `run4`, 7 activities per traveler against 10, jeep start at 09:00 rather than the catalog note's 08:00, and no `veto` in the trace. `run15/s2` had been kept back for less variety; `run18/s2` failed on a provider 503 |
 | `s3` | `run18` | London, 25,180 ₪ of 30,000 ₪, all in `H-LON-3` | Replaces a split Eilat plan (`run4`, 12,220 ₪, 8 activities per traveler, 6 distinct, every wish met). One hotel, 7 activities per traveler, all 7 distinct with no repetition, every cap respected (Ran 4,940 of 6,000 ₪), ETA documents included. Accepted costs: double the price (within budget), one activity fewer per traveler, and Noa's quiet wish unmet, stated with the verified reason (the quiet hotel has 18 steps, Dana's limit is 10) |
 | `s4` | `run18` | infeasible; Eilat 15,380 ₪, Athens 14,735 ₪, London 22,850 ₪, each in one hotel | Complete budget disclosure and shared accommodation in all three alternatives. Accepted costs: fewer activities per traveler in Eilat (8 against 12) and Athens (8, Dana 4, against 11); London has 8 against 7 |
 
@@ -74,18 +74,22 @@ Screening verdict `infeasible` (Eilat is domestic, Yael's passport blocks Athens
 - **Lesson:** a fluent recommendation from one model can mislead another. The safeguard is not more prompt wording; it is a deterministic check between the two models, with the model still free to choose among the eligible options.
 
 ## Context: all recorded Stage 4 executions
-Across 32 executions (`run1`–`run18`, several code versions), 17 completed with a valid plan or escalation, 1 ended unresolved (`run3`) and 14 ended as technical failures (ten 503 responses, three 429 responses and one generation cap set too low). In total there were 307 logical generations, 484 provider attempts (177 transient retries) and 3,796,700 tokens. A feasible run took a median of 8 generations, about 105,000 tokens and 53 s of model time, and an infeasible `s4` run took a median of 25 generations, 343,000 tokens and 173 s. No execution produced a plan with a hard violation, and no technical failure was reported as infeasible. These are historical observations from a small, non-random set of executions; the 3 of 4 completions in `run18` do not demonstrate a statistically higher provider reliability.
+Across 36 executions (`run1`–`run19`, several code versions), 21 completed with a valid plan or escalation, 1 ended unresolved (`run3`) and 14 ended as technical failures (ten 503 responses, three 429 responses and one generation cap set too low). In total there were 358 logical generations, 547 provider attempts (189 transient retries) and 4,716,641 tokens. A feasible run took a median of 8 generations, 109,481 tokens and 54.9 s of model time, and an infeasible `s4` run took a median of 25.5 generations, 346,795 tokens and 162.2 s. No execution produced a plan with a hard violation, and no technical failure was reported as infeasible. These are historical observations from a small, non-random set of executions; the 3 of 4 completions in `run18` and the 4 of 4 completions in `run19` do not demonstrate a statistically higher provider reliability.
 
 ## Limitations
 - Two scenarios, one Stage 1 response each: no statistical generalization is possible.
-- Different code versions: the Stage 1 prompt and the multi-agent code changed between runs; the submitted plans come from `run4` (`s2`), `run13` (`s1`) and `run18` (`s3`, `s4`, the current code).
+- Different code versions: the Stage 1 prompt and the multi-agent code changed between runs; the submitted plans come from `run13` (`s1`), `run19` (`s2`, the post-review code) and `run18` (`s3`, `s4`).
 - The model is not deterministic; re-running either system would give different plans.
 - The submitted outputs were selected from several recorded runs by a documented promotion rule; the Stage 1 responses were not selected (one run each). The comparison therefore favors the multi-agent side.
 - The engine encodes our reading of ambiguous rules (`stage2-team-design/roles.md`); the official validator agrees on these plans, but neither is an independent human judgement.
 - No claim is made that the architecture alone caused every improvement.
 
-## Human review rubric (not yet applied)
-No human evaluation has been carried out; the score column is intentionally empty. A reviewer would score each submitted plan from 1 (poor) to 4 (good):
+## Human review
+The project developer reviewed the submitted plans in the user interface. This was a qualitative review, not an independent panel, and no numerical ratings were assigned.
+
+The hard checks had already passed. The review still found product-quality gaps: long Eilat bus rides, the earlier `s2` split between a 4-star hotel and a 2-star hotel, unexplained daytime gaps, repeated activities, and no default rest window for Shabbat. Those findings, the product policy that followed, and the measured `run19` comparison are in `HUMAN_EVALUATION.md`. After that review, `run19/s2` was promoted because it keeps the group in one hotel, meets the Shabbat product policy, and passes every official and independent check. `run19/s1`, `run19/s3` and `run19/s4` were not promoted. The submitted files are `run13` (`s1`), `run19` (`s2`) and `run18` (`s3`, `s4`).
+
+The earlier rubric below was not scored.
 
 | Criterion | 1 | 4 | Score |
 |---|---|---|---|

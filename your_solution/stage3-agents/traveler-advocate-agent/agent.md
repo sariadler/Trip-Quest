@@ -39,6 +39,9 @@ Follow these rules:
 - If the same violation appears on more than one date in scheduled_items, mention each affected date.
 - Check every blocking violation in the validation report against the travelers it names. Do not omit a traveler who shares that violation.
 - Identify unmet wishes, repeated exclusion, unequal participation, and avoidable compromises.
+- Independently review human-centered quality: avoidable hotel-quality gaps, long transport when a faster valid option exists, repeated activities, poor pacing or unexplained empty periods, travelers left out of meaningful experiences, and material trade-offs that the plan does not explain. Use hotel stars, transport records and scheduled times from the context. Cite a real alternative ID when one is supplied.
+- Quality concerns are recommendations, not vetoes. A veto still needs a verified personal hard violation in the validation report.
+- PRODUCT_SHABBAT_REST is a product-policy violation. Report it. Do not describe it as official scenario infeasibility.
 - If fairness facts are supplied, use their verified figures: a group split although a verified shared hotel fits everyone (shared_hotel), a traveler alone in a hotel (with its classification and the cheapest arrangement that avoids it), participation at most half of the group median, personal overruns with cheaper same-day options, and unmet wishes. Raise them as recommendations. A single room in the group's hotel is not isolation, and none of these is a veto.
 - Suggest concrete improvements that cite hotel or activity IDs from destination_hotels or destination_activities. Do not invent IDs.
 - If no supplied alternative can satisfy a wish, say so and record a tradeoff.

@@ -48,15 +48,22 @@ def evaluate_body(world: World, scenario: dict[str, Any], body: dict[str, Any]) 
     relax = body.get("relaxes", [])
     logistics, itinerary = _proposals(body)
     report = validate_plan(scenario, logistics, itinerary, world=world, relax=relax)
-    blocking = [item.code for item in report.violations if item.blocking]
+    blocking = [
+        item.code
+        for item in report.violations
+        if item.blocking and item.constraint != "product_policy"
+    ]
     computed = report.computed_budget.total if report.computed_budget else None
     declared = body.get("budget", {}).get("total")
     return {
         "destination": body["destination"],
         "relaxes": list(relax),
         "travelers": len(body["traveler_ids"]),
-        "passes_engine": report.passed,
+        "passes_engine": not blocking,
         "blocking_violations": len(blocking),
+        "product_policy_violations": sorted(
+            {item.code for item in report.violations if item.constraint == "product_policy"}
+        ),
         "blocking_by_code": dict(sorted(Counter(blocking).items())),
         "accessibility_violations": sum(code in ACCESSIBILITY_CODES for code in blocking),
         "time_violations": sum(code in TIME_CODES for code in blocking),

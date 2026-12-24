@@ -195,6 +195,7 @@ def test_personal_budget_reason_uses_that_travelers_cost_and_cap():
 def test_quality_key_prefers_fewer_gaps_then_more_participation():
     full = {date: [{"activity_id": "A-ETH-01", "start": "09:00", "end": "12:00", "traveler_ids": EVERYONE}]
             for date in S2_DATES[1:-1]}
+    full["2027-03-13"] = [{"activity_id": "A-ETH-07", "start": "20:30", "end": "23:30", "traveler_ids": EVERYONE}]
     gap = copy.deepcopy(full)
     gap["2027-03-13"][0]["traveler_ids"] = ["noa", "dana", "itai", "yael"]
     good = quality_summary(WORLD, S2, *_plan(full))
@@ -207,7 +208,7 @@ def test_meal_repetition_is_not_reported_as_a_tradeoff():
     meals = {date: [{"activity_id": "A-ETH-06", "start": "18:00", "end": "19:30", "traveler_ids": EVERYONE}]
              for date in ("2027-03-11", "2027-03-12", "2027-03-14")}
     meals["2027-03-12"][0].update(start="13:00", end="14:30")
-    meals["2027-03-13"] = [{"activity_id": "A-ETH-01", "start": "09:00", "end": "12:00", "traveler_ids": EVERYONE}]
+    meals["2027-03-13"] = [{"activity_id": "A-ETH-07", "start": "20:30", "end": "23:30", "traveler_ids": EVERYONE}]
     client = ScriptedClient(happy_script(ItineraryProposal=[lambda ctx: {"destination": "ETH", "days": [
         {"date": date, "items": meals.get(date, [])} for date in S2_DATES], "participation_notes": []}]))
     result = run_workflow("s2", client, world=WORLD)

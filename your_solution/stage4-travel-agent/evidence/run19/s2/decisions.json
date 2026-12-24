@@ -1,0 +1,42 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH"
+    ],
+    "rationale": "ETH is the only valid destination that fits group and personal budgets while accommodating all travelers and their specific constraints."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "gemini",
+    "rationale": "The candidate has passed all engine validation checks, respects all travelers' constraints and personal budgets, and keeps the group together in a verified quiet hotel."
+  },
+  {
+    "track": "scenario",
+    "round": 1,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": []
+    },
+    "decided_by": "python_rule"
+  }
+]

@@ -99,12 +99,6 @@ def _valid_itinerary_proposal() -> dict:
                 "date": "2027-03-13",
                 "items": [
                     {
-                        "activity_id": "A-ETH-01",
-                        "start": "09:00",
-                        "end": "12:00",
-                        "traveler_ids": ALL_TRAVELERS,
-                    },
-                    {
                         "activity_id": "A-ETH-07",
                         "start": "20:30",
                         "end": "23:30",

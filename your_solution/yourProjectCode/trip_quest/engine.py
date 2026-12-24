@@ -25,6 +25,12 @@ from trip_quest.costs import (
     trip_dates,
     trip_nights,
 )
+from trip_quest.product_policy import (
+    CATALOG_DEPARTURE_CODE,
+    SHABBAT_POLICY_CODE,
+    catalog_departure,
+    shabbat_overlap,
+)
 from trip_quest.data_access import (
     World,
     activity_hours,
@@ -892,6 +898,37 @@ def validate_plan(
                             item_ids=[item.activity_id],
                         )
                     )
+            boundary = shabbat_overlap(day.date, item.start, item.end)
+            if boundary is not None:
+                violations.append(
+                    _violation(
+                        SHABBAT_POLICY_CODE,
+                        "A group activity overlaps the product Shabbat rest window.",
+                        "product_policy",
+                        (
+                            f"{item.activity_id} on {day.date} runs {item.start}-{item.end}; {boundary}. "
+                            "This is a product policy, not an official challenge rule."
+                        ),
+                        traveler_ids=list(item.traveler_ids),
+                        item_ids=[item.activity_id],
+                    )
+                )
+            departure = catalog_departure(activity)
+            if departure is not None and item.start != departure["stated_departure"]:
+                violations.append(
+                    _violation(
+                        CATALOG_DEPARTURE_CODE,
+                        "The scheduled start differs from the departure clock stated in the catalog note.",
+                        "catalog_note",
+                        (
+                            f"{item.activity_id} note states departure {departure['stated_departure']}; "
+                            f"plan starts {item.start}. The note is catalog text, not an official validator rule."
+                        ),
+                        traveler_ids=list(item.traveler_ids),
+                        item_ids=[item.activity_id],
+                        blocking=False,
+                    )
+                )
 
             extra = [traveler_id for traveler_id in item.traveler_ids if traveler_id not in active]
             if extra:

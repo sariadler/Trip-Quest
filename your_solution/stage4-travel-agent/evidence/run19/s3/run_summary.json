@@ -1,0 +1,41 @@
+{
+  "scenario_id": "s3",
+  "outcome": "feasible",
+  "outcome_reason": "Main plan approved and re-validated without relaxations.",
+  "generations_used": 10,
+  "provider_usage": {
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "logical_generations": 10,
+    "attempts": 14,
+    "infrastructure_retries": 4,
+    "technical_failures": 0,
+    "contract_failures": 0,
+    "tokens": {
+      "prompt_token_count": 189782,
+      "candidates_token_count": 6002,
+      "total_token_count": 195784
+    },
+    "elapsed_ms": 87810
+  },
+  "tracks": [
+    {
+      "key": "main",
+      "relax": [],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 3,
+      "approved_total_ils": 17305,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": null
+}

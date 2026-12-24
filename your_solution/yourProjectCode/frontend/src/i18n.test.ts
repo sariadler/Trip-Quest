@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { catalog, loadRecordedExecution } from "./data/adapter";
+import { catalog, loadRecordedExecution, parsePlan, parseTrace } from "./data/adapter";
+import { evidencePlanFiles, evidenceTraceFiles } from "./data/raw";
 import { explainStep, type ExplainContext } from "./data/explain";
 import { addMonths, passportRestrictions } from "./data/passport";
 import { scenarioBrief, travelerProfile, travelerSummaryLine } from "./data/profile";
@@ -138,12 +139,21 @@ describe("replay explanations", () => {
   it("groups repeated violations and keeps the real event order", async () => {
     const s2 = catalog.bundles.find((b) => b.id === "s2");
     if (!s2) throw new Error("missing s2");
-    const replay = buildReplay(await loadRecordedExecution(s2));
+    const planPath = Object.keys(evidencePlanFiles).find((path) => path.replaceAll("\\", "/").endsWith("evidence/run4/s2/trip_plan_s2.json"));
+    const tracePath = Object.keys(evidenceTraceFiles).find((path) => path.replaceAll("\\", "/").endsWith("evidence/run4/s2/trace_s2.json"));
+    if (!planPath || !tracePath) throw new Error("missing historical run4/s2 evidence");
+    const historical = {
+      ...s2,
+      plan: parsePlan(evidencePlanFiles[planPath], planPath),
+      trace: parseTrace(evidenceTraceFiles[tracePath], tracePath),
+      recordedRun: { runId: "run4", scenarioId: "s2" },
+    };
+    const replay = buildReplay(await loadRecordedExecution(historical));
     const veto = replay.steps.find((s) => s.action === "veto");
     if (!veto) throw new Error("expected a veto");
     const recorded = veto.evidence.flatMap((e) => e.violations).filter((v) => v.code === "ACTIVITY_OVERLAP");
     expect(recorded.length).toBeGreaterThan(1);
-    const overlapLines = explainStep(veto, contextOf(s2)).points.filter((p) => p.tone === "bad" && /overlap/.test(p.text));
+    const overlapLines = explainStep(veto, contextOf(historical)).points.filter((p) => p.tone === "bad" && /overlap/.test(p.text));
     expect(overlapLines).toHaveLength(1);
     expect(overlapLines[0].text).toContain("everyone");
     expect(replay.steps.map((s) => s.seq)).toEqual([...replay.steps.map((s) => s.seq)].sort((a, b) => a - b));

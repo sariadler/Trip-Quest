@@ -27,6 +27,8 @@ OUTPUTS = Path(os.environ.get("TRIPQUEST_OUTPUTS_DIR") or REPO_ROOT / "your_solu
 EVIDENCE = REPO_ROOT / "your_solution" / "stage4-travel-agent" / "evidence"
 VALIDATOR_PATH = REPO_ROOT / "instructions_and_data" / "selfValidationTool" / "validate.py"
 SCENARIOS = tuple(os.environ.get("TRIPQUEST_SCENARIOS", "s1,s2,s3,s4").split(","))
+SELECTED_RUNS = {"s1": "run13", "s2": "run19", "s3": "run18", "s4": "run18"}
+DEFAULT_OUTPUTS = (REPO_ROOT / "your_solution" / "outputs").resolve()
 ACTIONS = {"propose", "veto", "revise", "approve", "escalate"}
 RELAX_KEYS = {"budget", "passport", "abroad_only", "everyone_travels"}
 
@@ -80,6 +82,8 @@ def test_submitted_files_are_unedited_copies_of_a_recorded_run(sid: str):
     # The same run folder must also hold the full run log and the raw Gemini call records.
     assert (matches[0] / "run_log.json").is_file()
     assert (matches[0] / "gemini_calls.json").is_file()
+    if OUTPUTS == DEFAULT_OUTPUTS:
+        assert any(path.parent.name == SELECTED_RUNS[sid] for path in matches)
 
 
 @pytest.mark.parametrize("sid", SCENARIOS)

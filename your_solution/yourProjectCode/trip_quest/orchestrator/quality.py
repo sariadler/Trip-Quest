@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from trip_quest.contracts import ItineraryProposal, LogisticsProposal, ValidationReport
 from trip_quest.costs import clock_to_minutes, minutes_to_clock, traveler_windows, trip_dates
 from trip_quest.data_access import World, activity_hours, filter_activities, get_activity, weekday_code
+from trip_quest.product_policy import clip_activity_window
 
 MAX_SUGGESTIONS_PER_DAY = 3
 
@@ -56,6 +57,7 @@ def schedulable_options(
                     not_allowed[traveler_id] = "not vegetarian_ok"
                     continue
                 begin, finish = clock_to_minutes(open_at), clock_to_minutes(close_at)
+                begin, finish = clip_activity_window(iso_date, begin, finish)
                 if iso_date == start and traveler_id in arrive:
                     begin = max(begin, arrive[traveler_id])
                 if iso_date == end and traveler_id in leave:
@@ -363,3 +365,81 @@ def quality_summary(
         -exclusions["shared_items"],
     ]
     return summary
+
+
+def experience_review(
+    world: World,
+    scenario: dict[str, Any],
+    logistics: LogisticsProposal,
+    itinerary: ItineraryProposal,
+) -> dict[str, Any]:
+    """Measured travel-experience facts. They inform judgment and never veto."""
+
+    timing = world.rules["timing"]
+    destination = world.destinations[logistics.destination]
+    legs = []
+    for ticket in logistics.transport:
+        record = world.transport.get(ticket.transport_id) or {}
+        if not record:
+            continue
+        ride = clock_to_minutes(record["arrive"]) - clock_to_minutes(record["depart"])
+        buffer = (
+            timing["flight_checkin_buffer_min"]
+            if record.get("mode") == "flight"
+            else timing["bus_buffer_min"]
+        )
+        legs.append(
+            {
+                "transport_id": ticket.transport_id,
+                "mode": record.get("mode"),
+                "depart": record.get("depart"),
+                "arrive": record.get("arrive"),
+                "ride_min": ride,
+                "buffer_min": buffer,
+                "transfer_min": destination.get("transfer_min"),
+                "price_pp": record.get("price_pp"),
+            }
+        )
+    hotels = []
+    stars = []
+    for stay in logistics.lodging:
+        hotel = world.hotels.get(stay.hotel_id) or {}
+        hotels.append(
+            {
+                "hotel_id": stay.hotel_id,
+                "stars": hotel.get("stars"),
+                "quiet": hotel.get("quiet"),
+                "steps": hotel.get("steps"),
+                "travelers": [traveler for room in stay.rooms for traveler in room.traveler_ids],
+            }
+        )
+        if hotel.get("stars") is not None:
+            stars.append(hotel["stars"])
+    gaps = []
+    repeats: dict[str, int] = {}
+    for day in itinerary.days:
+        items = sorted(day.items, key=lambda item: item.start)
+        for item in items:
+            repeats[item.activity_id] = repeats.get(item.activity_id, 0) + 1
+        for left, right in zip(items, items[1:]):
+            gap = clock_to_minutes(right.start) - clock_to_minutes(left.end)
+            if gap >= 180:
+                gaps.append(
+                    {
+                        "date": day.date,
+                        "after": left.activity_id,
+                        "before": right.activity_id,
+                        "gap_min": gap,
+                    }
+                )
+    return {
+        "transport_legs": legs,
+        "hotels": hotels,
+        "star_spread": (max(stars) - min(stars)) if stars else 0,
+        "gaps_of_at_least_180_min": gaps,
+        "repeated_activities": {key: value for key, value in repeats.items() if value > 1},
+        "rule": (
+            "These figures are measured from the candidate and the package. "
+            "They are not a score and they do not decide the plan."
+        ),
+    }

@@ -16,6 +16,15 @@ describe("catalog built from the real project files", () => {
     for (const bundle of catalog.bundles) expect(bundle.recordedRun, bundle.id).not.toBeNull();
   });
 
+  it("matches the selected recorded run for each submitted scenario", () => {
+    expect(catalog.bundles.map((bundle) => [bundle.id, bundle.recordedRun?.runId])).toEqual([
+      ["s1", "run13"],
+      ["s2", "run19"],
+      ["s3", "run18"],
+      ["s4", "run18"],
+    ]);
+  });
+
   it("reports missing outputs instead of inventing them", () => {
     const result = buildCatalog({ scenarios: { "s1.json": catalog.bundles[0].scenario }, plans: {}, traces: {}, evidencePlans: {}, evidenceTraces: {} });
     expect(result.bundles).toEqual([]);
@@ -42,8 +51,8 @@ describe("recorded replay", () => {
   }
 
   it("attaches recorded engine violations to vetoes", async () => {
-    const s2 = catalog.bundles.find((b) => b.id === "s2")!;
-    const replay = buildReplay(await loadRecordedExecution(s2));
+    const s4 = catalog.bundles.find((b) => b.id === "s4")!;
+    const replay = buildReplay(await loadRecordedExecution(s4));
     const veto = replay.steps.find((s) => s.action === "veto")!;
     expect(veto.evidence.some((e) => e.violations.length > 0)).toBe(true);
   });

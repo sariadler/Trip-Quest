@@ -1,0 +1,169 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with sufficient budgets and viable options to accommodate all travelers and their specific preferences."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 1,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-ETH-05",
+          "A-ETH-09"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-05",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          },
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-09",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "itai",
+          "kind": "compromise",
+          "issue": "Itai had to miss non-vegetarian group meals.",
+          "suggestion": "Substitute food activities with vegetarian-friendly options or ensure vegetarian alternatives are ordered.",
+          "evidence": "Missed A-ETH-05 and A-ETH-09 due to dietary reasons."
+        }
+      }
+    ],
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "Switching to H-ETH-1 satisfies Noa's quiet lodging wish while preserving group accommodation and respecting all hard constraints and steps limits.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 0,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-ETH-06",
+          "A-ETH-05",
+          "A-ETH-09"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-05",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          },
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-09",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "itai",
+          "kind": "compromise",
+          "issue": "Itai misses group dining events on 2027-03-08 and 2027-03-10.",
+          "suggestion": "Include vegetarian alternative meals like A-ETH-06.",
+          "evidence": "Missed items A-ETH-05 and A-ETH-09 due to vegetarian diet."
+        }
+      }
+    ],
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "Itai misses shared group meals on 2027-03-08 and 2027-03-10 due to dietary restrictions, requiring itinerary adjustments on those dates.",
+    "dates": [
+      "2027-03-08",
+      "2027-03-10"
+    ],
+    "preserve_dates": [
+      "2027-03-07",
+      "2027-03-09",
+      "2027-03-11"
+    ],
+    "feedback_items": 0
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": []
+    },
+    "decided_by": "python_rule"
+  }
+]

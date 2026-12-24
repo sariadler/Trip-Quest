@@ -1,0 +1,162 @@
+[
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "planning_brief",
+    "decided_by": "gemini",
+    "destinations": [
+      "ETH",
+      "LON"
+    ],
+    "rationale": "Both ETH and LON are valid destinations with viable logistics packages, allowing the team to plan for group cohesion, budget compliance, and individual preferences."
+  },
+  {
+    "track": "main",
+    "round": 1,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": false,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_logistics",
+    "decided_by": "gemini",
+    "rationale": "While the current candidate has no blocking violations, Noa's wish for quiet lodging is unmet at H-ETH-2, and H-ETH-1 is a feasible quiet shared hotel option.",
+    "logistics_fields": [
+      "lodging"
+    ],
+    "preserve_fields": [
+      "destination",
+      "transport",
+      "documents"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "main",
+    "round": 2,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve",
+      "revise_itinerary",
+      "revise_logistics"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "action": "revise_itinerary",
+    "decided_by": "gemini",
+    "rationale": "The current plan passes all checks and has no blocking violations, but adopting Itai's nightlife preference recommendation improves his experience by adding A-ETH-07.",
+    "dates": [
+      "2027-03-21"
+    ],
+    "preserve_dates": [
+      "2027-03-22",
+      "2027-03-23",
+      "2027-03-24",
+      "2027-03-25"
+    ],
+    "feedback_items": 1
+  },
+  {
+    "track": "main",
+    "round": 3,
+    "decision_type": "revision_decision",
+    "allowed": [
+      "approve"
+    ],
+    "signals": {
+      "cheaper_verified_logistics_exists": true,
+      "group_split_although_verified_shared_hotel_exists": false,
+      "best_verified_round": null,
+      "best_verified_ranks_higher": false,
+      "comparison_with_verified_candidate": null
+    },
+    "rejected_recommendations": [
+      {
+        "index": 0,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-ETH-03"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-03",
+            "blocked_for": {
+              "dana": "steps 40 > max_steps 10"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "dana",
+          "kind": "compromise",
+          "issue": "Dana missed A-ETH-03 due to step restrictions.",
+          "suggestion": "Consider alternative accessible culture activities if available.",
+          "evidence": "Missed shared item record on 2027-03-23 for A-ETH-03."
+        }
+      },
+      {
+        "index": 1,
+        "owner": "itinerary",
+        "referenced_ids": [
+          "A-ETH-06",
+          "A-ETH-05",
+          "A-ETH-09"
+        ],
+        "rejected": true,
+        "rejection_reasons": [
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-05",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          },
+          {
+            "code": "BLOCKED_FOR_TRAVELER",
+            "id": "A-ETH-09",
+            "blocked_for": {
+              "itai": "not vegetarian_ok for a vegetarian traveler"
+            }
+          }
+        ],
+        "recommendation": {
+          "traveler_id": "itai",
+          "kind": "compromise",
+          "issue": "Itai missed non-vegetarian group meals.",
+          "suggestion": "Include vegetarian-friendly dining options such as A-ETH-06.",
+          "evidence": "Missed shared item records on 2027-03-23 and 2027-03-24 for A-ETH-05 and A-ETH-09."
+        }
+      }
+    ],
+    "action": "approve",
+    "decided_by": "python_rule",
+    "rationale": "Only one action is allowed by the orchestrator rules."
+  },
+  {
+    "track": "scenario",
+    "round": 3,
+    "decision_type": "final_assembly",
+    "tradeoffs": "deterministic templates",
+    "tradeoff_codes": {
+      "main": [
+        "PARTICIPATION_DANA",
+        "PARTICIPATION_ITAI"
+      ]
+    },
+    "decided_by": "python_rule"
+  }
+]

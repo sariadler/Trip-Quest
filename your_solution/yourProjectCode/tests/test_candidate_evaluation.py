@@ -329,6 +329,7 @@ def test_repeated_worse_revision_ends_with_the_earlier_verified_candidate():
 def test_participation_is_preserved_when_a_revision_drops_a_traveler():
     logistics = LogisticsProposal.model_validate(witness("s2", "ETH"))
     full = {d: [{"activity_id": "A-ETH-01", "start": "09:00", "end": "12:00", "traveler_ids": EVERYONE}] for d in S2_DATES[1:-1]}
+    full[S2_DATES[2]] = [{"activity_id": "A-ETH-07", "start": "20:30", "end": "23:30", "traveler_ids": EVERYONE}]
     cut = copy.deepcopy(full)
     cut[S2_DATES[2]][0]["traveler_ids"] = ["noa", "dana", "itai", "yael"]
     profiles = []

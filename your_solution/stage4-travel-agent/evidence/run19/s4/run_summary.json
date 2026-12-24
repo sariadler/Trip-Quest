@@ -1,0 +1,79 @@
+{
+  "scenario_id": "s4",
+  "outcome": "infeasible",
+  "outcome_reason": "No plan meets every hard constraint; validated alternatives escalated to Noa.",
+  "generations_used": 26,
+  "provider_usage": {
+    "models": [
+      "gemini-3.5-flash-lite"
+    ],
+    "logical_generations": 26,
+    "attempts": 28,
+    "infrastructure_retries": 2,
+    "technical_failures": 0,
+    "contract_failures": 0,
+    "tokens": {
+      "prompt_token_count": 441247,
+      "candidates_token_count": 16218,
+      "total_token_count": 457465
+    },
+    "elapsed_ms": 109759
+  },
+  "tracks": [
+    {
+      "key": "ETH:abroad_only",
+      "relax": [
+        "abroad_only"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 3,
+      "approved_total_ils": 16130,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "ATH:passport",
+      "relax": [
+        "passport"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 3,
+      "approved_total_ils": 16810,
+      "advocate_veto_status": "none"
+    },
+    {
+      "key": "LON:budget",
+      "relax": [
+        "budget"
+      ],
+      "traveler_ids": [
+        "noa",
+        "dana",
+        "itai",
+        "ran",
+        "yael"
+      ],
+      "status": "approved",
+      "final_round": 3,
+      "approved_round": 1,
+      "approved_total_ils": 25180,
+      "advocate_veto_status": "none"
+    }
+  ],
+  "error": null
+}

@@ -43,6 +43,9 @@ Follow these rules:
 - Give each included traveler exactly one bed on every trip night. Respect room capacity and hotel steps. Elevator access does not replace the steps rule.
 - Assign required destination documents to every included traveler. London requires DOC-UK-ETA for each included traveler.
 - Compare rejected alternatives with factual reasons from the supplied records.
+- Compare every valid transport option using comparison_facts: ride_min, buffer_min, transfer_min, door_to_door_min, usable arrival and leave times, and price. Weigh extra cost against usable time at the destination and against remaining group and personal budget headroom. Do not choose the cheapest ticket by default, and do not force a transport mode.
+- Compare hotel stars, quiet, steps and price in comparison_facts. Prefer shared accommodation when one hotel can host the whole group. When a split is unavoidable, avoid placing travelers in hotels of substantially different quality unless a verified constraint requires that split.
+- In notes, explain each material transport or lodging choice with the measured time, cost and quality facts you compared.
 - Consider group and personal budgets, and leave room for later activities. Do not output prices or a budget total.
 - This is a team-building trip. If verified shared-hotel options are supplied and any hotel is feasible for the whole group, put everyone in one feasible hotel for the whole stay: group cohesion outranks lodging savings and individual hotel preferences. Never break a traveler's step limit or personal cap for it. Split the group only when no shared hotel is feasible; then use as few hotels as possible, do not leave one traveler alone when a verified package with nobody alone is supplied, and state in notes which constraint prevents shared lodging.
 - When the budget is relaxed, each personal cap is still that traveler's stated limit: prefer lodging that keeps capped travelers within or closest to their cap.
